@@ -55,11 +55,7 @@ dialog::backdrop{background:#020617a0}
 .viewfinder i{position:absolute;inset:18% 24%;border:3px solid #22d3ee;border-radius:14px}
 .stack{display:grid;gap:10px;margin-top:12px}.stack label{display:grid;gap:4px}
 .stack .switch{display:flex;gap:8px;align-items:center}
-.steps{display:flex;gap:4px;list-style:none;padding:0}
-.steps li{font-size:12px;padding:3px 8px;border-radius:20px;background:var(--line);color:var(--muted);white-space:nowrap}
-.steps li.on{background:#2563eb;color:#fff}
 .mail{border:1px dashed var(--line);border-radius:10px;padding:14px}.mail ul{padding-left:20px;margin:4px 0 10px}.mail h4{margin-top:8px}
-.sign{display:flex;justify-content:space-around;text-align:center;margin-top:20px}
 @media(max-width:800px){aside{position:fixed;inset:0 auto 0 0;z-index:5;overflow:auto;transform:translateX(-100%);transition:.25s}aside.open{transform:none}#burger{display:block}header,main{padding-left:14px;padding-right:14px}header h1{font-size:18px}.two{grid-template-columns:1fr}}
 @media print{body{display:block;background:#fff;color:#000}body.printing>*:not(#stickers){display:none}body.printing #stickers{display:flex;flex-wrap:wrap;gap:8px}aside,header,.tools{display:none}
 .sticker{display:flex;gap:10px;border:1px solid #000;padding:8px;width:8cm;break-inside:avoid;color:#000}}
@@ -123,8 +119,6 @@ dialog form>h2{font-size:20px;margin-bottom:18px}
 .form label,.stack label{color:var(--text)}
 .stack{gap:12px}
 .switch{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
-.steps li{padding:4px 10px}
-.steps li.on{box-shadow:0 3px 8px #2563eb35}
 #toast{box-shadow:0 10px 30px #02061740}
 @media(max-width:800px){
   aside{width:min(290px,86vw);padding:20px 14px}

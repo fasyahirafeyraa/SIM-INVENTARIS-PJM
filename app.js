@@ -29,7 +29,6 @@ function seed() {
       a('ELK-B-001','Printer kantor','ELK','Pangkal Balam','Ruang Admin','Pegawai E','Rusak',''),
       a('FRK-P-001','Lemari arsip','FRK','Palembang','Ruang Arsip','Pegawai A','Baik','')
     ],
-    loans: [{id:1, code:'CMP-P-001', borrower:'Pegawai F', out:iso(-6), due:iso(-1), back:'', purpose:'Kegiatan lapangan'}],
     checks: {},
     reports: [{id:1, date:iso(-1), code:'CMP-J-001', reporter:'Pegawai B', issue:'Komputer sering mati sendiri', status:'Diproses', photo:''}]
   };
@@ -37,10 +36,8 @@ function seed() {
 
 let db = seed();
 try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.assets) db = s; } catch (e) {}
-db.loans ||= seed().loans;
 db.checks ||= {};
-db.moves ||= [];
-db.notif ||= {email:'admin@example.com', maintenance:true, loans:true, reports:true};
+db.notif ||= {email:'admin@example.com', maintenance:true, reports:true};
 let scanned = '', stream = null, assetCameraStream = null, assetCameraRequest = 0, assetRecognitionRequest = 0, photoModelPromise = null;
 let page = 'dashboard', query = '', fUnit = '', fStatus = '', selected = new Set(), dark = false;
 const PHOTO_ASSETS = {
@@ -74,9 +71,9 @@ const bars = pairs => { const max = Math.max(1, ...pairs.map(p => p[1])); return
 
 const PAGES = {
   dashboard: ['Dashboard Utama', 'Menu utama'], assets: ['Data Aset', 'Manajemen aset'], archive: ['Data Karantina'],
-  scan: ['Pindai Aset', 'Operasional'], moves: ['Mutasi Aset'], notif: ['Notifikasi Email'], loans: ['Peminjaman Aset'], maintenance: ['Jadwal Pemeliharaan'], opname: ['Stock Opname'], reports: ['Laporan Kendala'], categories: ['Manajemen Kategori'], stats: ['Laporan & Statistik']
+  scan: ['Pindai Aset', 'Operasional'], notif: ['Notifikasi Email'], maintenance: ['Jadwal Pemeliharaan'], opname: ['Stock Opname'], reports: ['Laporan Kendala'], categories: ['Manajemen Kategori'], stats: ['Laporan & Statistik']
 };
-const PAGE_ICONS = {dashboard:'grid', assets:'box', archive:'archive', scan:'scan', moves:'move', notif:'bell', loans:'loan', maintenance:'wrench', opname:'clipboard', reports:'report', categories:'tags', stats:'chart'};
+const PAGE_ICONS = {dashboard:'grid', assets:'box', archive:'archive', scan:'scan', notif:'bell', maintenance:'wrench', opname:'clipboard', reports:'report', categories:'tags', stats:'chart'};
 const icon = (name, className = '') => `<svg class="${className}" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-${name}"></use></svg>`;
 
 const views = {
@@ -98,9 +95,6 @@ const views = {
   reports() {
     return `<section class="card"><div class="tools">${btn('+ Buat laporan', 'reportForm', '', 'primary')}</div>${table(['Tanggal', 'Kode aset', 'Pelapor', 'Kendala', 'Bukti', 'Status', 'Aksi'], db.reports.map(r => `<tr><td>${tgl(r.date)}</td><td>${esc(r.code)}</td><td>${esc(r.reporter)}</td><td>${esc(r.issue)}</td><td>${r.photo ? `<img class="thumb" src="${esc(r.photo)}" alt="Bukti">` : '-'}</td><td>${badge(r.status)}</td><td>${r.status === 'Baru' ? btn('Proses', 'advance', r.id, 'primary') : r.status === 'Diproses' ? btn('Selesaikan', 'advance', r.id, 'success') : ''} ${btn('Hapus', 'delReport', r.id)}</td></tr>`))}</section>`;
   },
-  loans() {
-    return `<section class="card"><div class="tools">${btn('+ Catat peminjaman', 'loanForm', '', 'primary')}</div>${table(['Aset', 'Peminjam', 'Keperluan', 'Tgl pinjam', 'Batas kembali', 'Keterangan', 'Aksi'], db.loans.map(l => { const late = !l.back && l.due < iso(); return `<tr><td><b>${esc(l.code)}</b><br><span class="muted">${esc(find(l.code)?.name || 'Aset dihapus')}</span></td><td>${esc(l.borrower)}</td><td>${esc(l.purpose)}</td><td>${tgl(l.out)}</td><td>${tgl(l.due)}</td><td><span class="badge ${l.back ? 'Selesai' : late ? 'Rusak' : 'Diproses'}">${l.back ? 'Kembali ' + tgl(l.back) : late ? 'Terlambat' : 'Dipinjam'}</span></td><td>${l.back ? '' : btn('Kembalikan', 'giveBack', l.id, 'success')}</td></tr>`; }))}</section>`;
-  },
   maintenance() {
     const list = active().filter(a => a.next).sort((x, y) => x.next.localeCompare(y.next));
     return `<section class="card"><p class="muted tools">Atur tanggal pemeliharaan melalui tombol Edit pada Data Aset.</p>${table(['Tanggal', 'Aset', 'Lokasi', 'Keterangan', 'Aksi'], list.map(a => `<tr><td>${tgl(a.next)}</td><td><b>${esc(a.code)}</b> ${esc(a.name)}</td><td>${esc(a.unit)}, ${esc(a.loc)}</td><td><span class="badge ${a.next < iso() ? 'Rusak' : a.next <= iso(7) ? 'Diproses' : 'Selesai'}">${a.next < iso() ? 'Terlewat' : a.next <= iso(7) ? 'Segera' : 'Terjadwal'}</span></td><td>${btn('Tandai selesai', 'maintain', a.code, 'success')}</td></tr>`))}</section>`;
@@ -118,14 +112,9 @@ const views = {
     <form id="manual" class="tools"><input name="code" list="codes" placeholder="Atau ketik kode aset" required><datalist id="codes">${active().map(x => `<option value="${esc(x.code)}">`).join('')}</datalist><button class="btn">Cari</button></form></section>
     <section class="card"><h2>2. Hasil pindai</h2>${a ? `<h2>${esc(a.code)} · ${esc(a.name)}</h2><p>${badge(a.status)}</p><p class="muted">${esc(a.unit)}, ${esc(a.loc)}<br>Pemegang: ${esc(a.pic || '-')}</p><div class="stack">${btn('Lihat detail', 'detail', a.code, 'primary')}${btn('Laporkan kendala', 'reportForm', a.code, 'danger')}${btn('Tandai sesuai (stock opname)', 'checkOk', a.code, 'success')}</div>` : '<p class="muted">Belum ada aset yang dipindai.</p>'}</section></div>`;
   },
-  moves() {
-    const step = m => m.status === 'Selesai' ? 3 : 2;
-    return `<section class="card"><div class="tools">${btn('+ Ajukan mutasi', 'moveForm', '', 'primary')}</div>${table(['Aset', 'Asal', 'Tujuan', 'Tanggal', 'Tahapan', 'Aksi'], db.moves.map(m => `<tr><td><b>${esc(m.code)}</b><br><span class="muted">${esc(find(m.code)?.name || 'Aset dihapus')}</span></td><td>${esc(m.from)}</td><td>${esc(m.to)}<br><span class="muted">${esc(m.loc)}</span></td><td>${tgl(m.date)}</td><td><ol class="steps">${['Diajukan', 'Dikirim', 'Diterima'].map((t, i) => `<li class="${i < step(m) ? 'on' : ''}">${t}</li>`).join('')}</ol></td><td>${m.status === 'Selesai' ? btn('Berita acara', 'bast', m.id) : btn('Konfirmasi terima', 'receive', m.id, 'success')}</td></tr>`))}</section>`;
-  },
   notif() {
     const n = db.notif, items = [
       ['maintenance', 'Jadwal pemeliharaan', due().map(a => `${a.code} ${a.name} (${tgl(a.next)})`)],
-      ['loans', 'Peminjaman terlambat', db.loans.filter(l => !l.back && l.due < iso()).map(l => `${l.code} dipinjam ${l.borrower}`)],
       ['reports', 'Laporan kendala baru', db.reports.filter(r => r.status === 'Baru').map(r => `${r.code}: ${r.issue}`)]];
     return `<div class="two"><section class="card"><h2>Pengaturan</h2><form id="notifForm" class="stack"><label>Email penerima<input type="email" name="email" value="${esc(n.email)}" required></label>${items.map(([k, t]) => `<label class="switch"><input type="checkbox" name="${k}" ${n[k] ? 'checked' : ''}> ${t}</label>`).join('')}<button class="btn primary">Simpan pengaturan</button></form></section>
     <section class="card"><h2>Pratinjau email</h2><div class="mail"><p class="muted">Kepada: ${esc(n.email)}<br>Subjek: Pengingat Simventa</p>${items.filter(([k]) => n[k]).map(([, t, list]) => `<h4>${t} (${list.length})</h4><ul>${list.map(x => `<li>${esc(x)}</li>`).join('') || '<li class="muted">Tidak ada</li>'}</ul>`).join('')}</div></section></div>`;
@@ -262,19 +251,6 @@ function reportForm(chosen) {
     const code = f.code.value, reporter = f.reporter.value.trim(), issue = f.issue.value.trim();
     if (!reporter || !issue) return toast('Lengkapi pelapor dan uraian kendala.');
     readPhoto(f.photo.files[0], photo => { db.reports.unshift({id:Date.now(), date:iso(), code, reporter, issue, status:'Baru', photo}); done('Laporan dikirim.'); });
-  });
-}
-
-const borrowed = code => db.loans.some(l => l.code === code && !l.back);
-function loanForm() {
-  const free = active().filter(a => a.status === 'Baik' && !borrowed(a.code));
-  if (!free.length) return toast('Tidak ada aset yang dapat dipinjam.');
-  modal('Catat peminjaman', `<div class="form">${field('Aset (kondisi baik dan tersedia)', select('code', free.map(a => [a.code, a.code + ' · ' + a.name])), 'full')}${field('Nama peminjam', input('borrower', '', 'required'))}${field('Batas kembali', input('due', iso(3), `type="date" min="${iso()}" required`))}${field('Keperluan', input('purpose', '', 'required'), 'full')}</div>`, f => {
-    const borrower = f.borrower.value.trim(), purpose = f.purpose.value.trim(), code = f.code.value;
-    if (!borrower || !purpose) return toast('Lengkapi nama peminjam dan keperluan.');
-    db.loans.unshift({id:Date.now(), code, borrower, purpose, out:iso(), due:f.due.value, back:''});
-    find(code).history.push({date:iso(), text:'Dipinjam oleh ' + borrower});
-    done('Peminjaman dicatat.');
   });
 }
 
@@ -423,24 +399,6 @@ async function camera() {
   read();
 }
 
-function moveForm() {
-  const pending = c => db.moves.some(m => m.code === c && m.status !== 'Selesai');
-  const free = active().filter(a => !borrowed(a.code) && !pending(a.code));
-  if (!free.length) return toast('Tidak ada aset yang dapat dimutasi.');
-  modal('Ajukan mutasi aset', `<div class="form">${field('Aset', select('code', free.map(a => [a.code, `${a.code} · ${a.name} (${a.unit})`])), 'full')}${field('Unit tujuan', select('to', UNITS))}${field('Ruangan tujuan', input('loc', '', 'required'))}${field('Alasan', input('reason', '', 'required'), 'full')}</div>`, f => {
-    const a = find(f.code.value), to = f.to.value, loc = f.loc.value.trim(), reason = f.reason.value.trim();
-    if (a.unit === to) return toast('Unit tujuan harus berbeda dari unit asal.');
-    if (!loc || !reason) return toast('Lengkapi ruangan tujuan dan alasan.');
-    db.moves.unshift({id:Date.now(), code:a.code, from:a.unit, to, loc, reason, date:iso(), status:'Dikirim', received:''});
-    a.history.push({date:iso(), text:`Mutasi diajukan ke ${to}`});
-    done('Mutasi diajukan.');
-  });
-}
-function bast(id) {
-  const m = db.moves.find(x => x.id === +id);
-  modal('Berita Acara Serah Terima', table(['Data', 'Isi'], [['Kode aset', m.code], ['Nama', find(m.code)?.name || '-'], ['Dari unit', m.from], ['Ke unit', `${m.to}, ${m.loc}`], ['Alasan', m.reason], ['Tanggal diterima', tgl(m.received)]].map(([k, v]) => `<tr><td>${k}</td><td>${esc(v)}</td></tr>`)) + '<div class="sign"><p>Yang menyerahkan<br><br><br>(................)</p><p>Yang menerima<br><br><br>(................)</p></div>');
-}
-
 function catForm(prefix) {
   const c = db.categories.find(x => x.prefix === prefix);
   modal(c ? 'Edit kategori' : 'Tambah kategori', `<div class="form">${field('Nama kategori', input('name', c?.name, 'required'))}${field('Prefix kode', input('prefix', c?.prefix, `required maxlength="4" ${c ? 'readonly' : ''}`))}${field('Input spesifikasi (pisahkan dengan koma)', input('specs', c ? c.specs.join(', ') : 'Merk & Tipe, Nomor Seri'), 'full')}</div>`, f => {
@@ -481,14 +439,12 @@ const actions = {
   captureAsset,
   takeAssetPhoto,
   close() { stopAssetCamera(); $('#modal').close(); },
-  assetForm, detail, reportForm, loanForm, moveForm, bast, camera, stopCam,
-  receive(id) { const m = db.moves.find(x => x.id === +id), a = find(m.code); if (!a) return toast('Aset sudah dihapus.'); a.unit = m.to; a.loc = m.loc; m.status = 'Selesai'; m.received = iso(); a.history.push({date:iso(), text:`Diterima di ${m.to}`}); done('Aset diterima di unit tujuan.'); },
-  giveBack(id) { const l = db.loans.find(x => x.id === +id); l.back = iso(); find(l.code)?.history.push({date:iso(), text:'Dikembalikan oleh ' + l.borrower}); done('Aset sudah dikembalikan.'); },
+  assetForm, detail, reportForm, camera, stopCam,
   maintain(code) { const a = find(code); a.history.push({date:iso(), text:'Pemeliharaan selesai'}); a.next = iso(90); done('Jadwal berikutnya 90 hari lagi.'); },
   checkOk(code) { db.checks[code] = {found:true, date:iso()}; done('Hasil dicatat.'); },
   checkNo(code) { db.checks[code] = {found:false, date:iso()}; done('Hasil dicatat.'); },
   resetCheck() { if (!confirm('Kosongkan hasil pemeriksaan?')) return; db.checks = {}; done('Periode baru dimulai.'); }, catForm, csv, print: printStickers, printPage: () => window.print(),
-  archive(code) { if (borrowed(code)) return toast('Aset masih dipinjam.'); if (db.moves.some(m => m.code === code && m.status !== 'Selesai')) return toast('Aset sedang dimutasi.'); if (!confirm('Pindahkan aset ke karantina?')) return; const a = find(code); a.archived = true; a.history.push({date:iso(), text:'Dipindahkan ke karantina'}); selected.delete(code); done('Aset diarsipkan.'); },
+  archive(code) { if (!confirm('Pindahkan aset ke karantina?')) return; const a = find(code); a.archived = true; a.history.push({date:iso(), text:'Dipindahkan ke karantina'}); selected.delete(code); done('Aset diarsipkan.'); },
   restore(code) { const a = find(code); a.archived = false; a.history.push({date:iso(), text:'Dipulihkan dari karantina'}); done('Aset dipulihkan.'); },
   destroy(code) { if (!confirm('Hapus permanen? Data tidak dapat dikembalikan.')) return; db.assets = db.assets.filter(a => a.code !== code); done('Aset dihapus.'); },
   advance(id) {
@@ -512,7 +468,7 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   const f = e.target.elements;
   if (e.target.id === 'manual') { e.preventDefault(); showScan(f.code.value.trim().toUpperCase()); }
-  if (e.target.id === 'notifForm') { e.preventDefault(); db.notif = {email:f.email.value.trim(), maintenance:f.maintenance.checked, loans:f.loans.checked, reports:f.reports.checked}; if (save()) toast('Pengaturan disimpan.'); render(); }
+  if (e.target.id === 'notifForm') { e.preventDefault(); db.notif = {email:f.email.value.trim(), maintenance:f.maintenance.checked, reports:f.reports.checked}; if (save()) toast('Pengaturan disimpan.'); render(); }
 });
 $('#burger').onclick = () => $('#side').classList.toggle('open');
 $('#theme').onclick = () => { dark = !dark; document.body.classList.toggle('dark', dark); };
