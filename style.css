@@ -11,6 +11,17 @@ nav button{display:flex;justify-content:space-between;width:100%;border:0;backgr
 nav button:hover{background:#ffffff14}
 nav button.on{background:linear-gradient(90deg,#2563eb,#3b82f6);color:#fff}
 nav em{font-style:normal;background:#ef4444;color:#fff;border-radius:20px;padding:0 8px;font-size:12px}
+.sidebar-footer{margin-top:auto;padding-top:14px;border-top:1px solid #ffffff20;display:grid;gap:8px}
+.sidebar-profile{display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}
+.sidebar-profile:hover{background:#ffffff12;border-color:#ffffff12}
+.profile-avatar{width:38px;height:38px;display:grid;place-items:center;flex:none;border-radius:50%;background:#2563eb;color:#fff;font-size:12px;font-weight:700}
+.profile-copy{display:grid;min-width:0;line-height:1.35}
+.profile-copy strong{color:#fff;font-size:13px}
+.profile-copy small{color:#9aabc6;font-size:11px}
+.sidebar-logout{width:100%;border-color:#ffffff20;background:#ffffff0a;color:#e2e8f0;text-align:left}
+.sidebar-logout:hover{background:#ef44441f;border-color:#ef444466}
+.profile-details{display:grid;gap:12px}
+.profile-details div{display:grid;gap:3px;padding:12px;border:1px solid var(--line);border-radius:10px}
 .content{flex:1;min-width:0}
 header{display:flex;gap:12px;align-items:center;padding:16px 24px}
 header h1{font-size:24px}.grow{flex:1}#burger{display:none}
@@ -65,10 +76,11 @@ dialog::backdrop{background:#020617a0}
 body.dark{--bg:#0b1220;--line:#26334d}
 body{background:radial-gradient(ellipse at 90% 0%,#dbeafe88,transparent 38%),var(--bg)}
 body.dark{background:radial-gradient(ellipse at 90% 0%,#1d315088,transparent 40%),var(--bg)}
-aside{width:258px;padding:22px 14px;background:linear-gradient(165deg,#102649 0%,#0d1b34 48%,#091426 100%);box-shadow:8px 0 30px #0d1b341a}
+aside{position:sticky;top:0;width:258px;height:100vh;min-height:100vh;padding:22px 14px;background:linear-gradient(165deg,#102649 0%,#0d1b34 48%,#091426 100%);box-shadow:8px 0 30px #0d1b341a;display:flex;flex-direction:column;overflow:hidden}
 .brand{justify-content:center;margin:2px 6px 28px}
 .logo{position:relative;width:170px;height:48px;display:grid;place-items:center;overflow:hidden;padding:0;border-radius:8px;box-shadow:0 6px 18px #2563eb22}
 nav small{margin:22px 12px 8px;letter-spacing:.1em}
+nav{flex:1;min-height:0;overflow-y:auto}
 nav button{min-height:42px;margin:3px 0;padding:10px 12px;border:1px solid transparent;transition:background .2s,border-color .2s,transform .2s}
 nav button:hover{background:#ffffff12;border-color:#ffffff12;transform:translateX(2px)}
 nav button.on{background:linear-gradient(105deg,#2563eb,#397af0 65%,#398be9);box-shadow:0 7px 18px #2563eb3b}
@@ -121,7 +133,8 @@ dialog form>h2{font-size:20px;margin-bottom:18px}
 .switch{padding:10px 12px;border:1px solid var(--line);border-radius:10px}
 #toast{box-shadow:0 10px 30px #02061740}
 @media(max-width:800px){
-  aside{width:min(290px,86vw);padding:20px 14px}
+  aside{position:fixed;inset:0 auto 0 0;width:min(290px,86vw);height:100vh;min-height:100vh;padding:20px 14px;overflow:hidden;transform:translateX(-100%);transition:.25s}
+  aside.open{transform:none}
   header{padding:12px 16px}
   main{padding:18px 14px 28px;gap:16px}
   .card{padding:16px;border-radius:15px}

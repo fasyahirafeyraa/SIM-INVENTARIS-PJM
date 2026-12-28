@@ -436,6 +436,7 @@ function printStickers() {
 
 const actions = {
   go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); render(); },
+  profile() { modal('Profil Pengguna', '<div class="profile-details"><div><span class="muted">Nama</span><strong>Administrator</strong></div><div><span class="muted">Peran</span><strong>Pengelola sistem aset</strong></div></div>'); },
   captureAsset,
   takeAssetPhoto,
   close() { stopAssetCamera(); $('#modal').close(); },

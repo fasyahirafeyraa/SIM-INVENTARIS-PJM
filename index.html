@@ -26,10 +26,17 @@
 <aside id="side">
   <div class="brand"><span class="logo"><img src="pelindo-logo.png" alt="Pelindo"></span></div>
   <nav id="nav"></nav>
+  <div class="sidebar-footer">
+    <button type="button" class="sidebar-profile" data-act="profile">
+      <span class="profile-avatar" aria-hidden="true">AD</span>
+      <span class="profile-copy"><strong>Administrator</strong><small>Profil akun</small></span>
+    </button>
+    <button id="logout" class="btn sidebar-logout">Keluar</button>
+  </div>
 </aside>
 <div class="content">
   <header><button id="burger" class="btn" aria-label="Menu">☰</button><h1 id="title"></h1>
-  <span class="grow"></span><button id="theme" class="btn">Ganti tema</button><button id="logout" class="btn">Keluar</button></header>
+  <span class="grow"></span><button id="theme" class="btn">Ganti tema</button></header>
   <main id="page"></main>
 </div>
 <dialog id="modal"></dialog>
