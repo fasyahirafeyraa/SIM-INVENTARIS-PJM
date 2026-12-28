@@ -77,7 +77,7 @@ const views = {
     <section class="card"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2>${table(['Aset', 'Tanggal'], due().map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code)} ${esc(x.name)}</td><td class="${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${tgl(x.next)}${x.next < iso() ? ' (lewat)' : ''}</td></tr>`))}</section></div>`;
   },
   assets() {
-    return `<section class="card"><div class="tools">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
+    return `<section class="card"><div class="tools">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn(`${icon('scan', 'btn-icon')} Identifikasi QR`, 'identifyQr')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
     <div class="tools"><input id="q" placeholder="Cari nama, kode, lokasi, pemegang" value="${esc(query)}"><select id="fUnit" aria-label="Unit">${opts([['', 'Semua unit'], ...UNITS], fUnit)}</select><select id="fStatus" aria-label="Status">${opts([['', 'Semua status'], ...STATUS], fStatus)}</select></div><div id="list">${assetTable()}</div></section>`;
   },
   archive() {
@@ -360,6 +360,7 @@ function printStickers() {
 
 const actions = {
   go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); render(); },
+  identifyQr() { stopCam(); scanned = ''; page = 'scan'; $('#side').classList.remove('open'); render(); camera(); },
   close() { $('#modal').close(); },
   assetForm, detail, reportForm, loanForm, moveForm, bast, camera, stopCam,
   receive(id) { const m = db.moves.find(x => x.id === +id), a = find(m.code); if (!a) return toast('Aset sudah dihapus.'); a.unit = m.to; a.loc = m.loc; m.status = 'Selesai'; m.received = iso(); a.history.push({date:iso(), text:`Diterima di ${m.to}`}); done('Aset diterima di unit tujuan.'); },

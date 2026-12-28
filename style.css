@@ -101,6 +101,7 @@ h2{font-size:16px;font-weight:700;letter-spacing:-.015em}
 .btn:active{transform:translateY(1px)}
 .btn.primary,.btn.success,.btn.danger{box-shadow:0 4px 12px #0f172a12}
 .btn.primary:hover,.btn.success:hover,.btn.danger:hover{filter:brightness(1.07)}
+.btn .btn-icon{width:16px;height:16px;margin-right:5px;vertical-align:-4px}
 input:focus,select:focus,textarea:focus,.btn:focus-visible,nav button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 32%,transparent);outline-offset:2px}
 input,select,textarea{min-height:40px}
 textarea{resize:vertical}
