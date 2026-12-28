@@ -73,7 +73,7 @@ const bars = pairs => { const max = Math.max(1, ...pairs.map(p => p[1])); return
 
 const PAGES = {
   dashboard: ['Dashboard Utama', 'Menu utama'], assets: ['Data Aset', 'Manajemen aset'], archive: ['Data Karantina'],
-  scan: ['Pindai QR', 'Operasional'], moves: ['Mutasi Aset'], notif: ['Notifikasi Email'], loans: ['Peminjaman Aset'], maintenance: ['Jadwal Pemeliharaan'], opname: ['Stock Opname'], reports: ['Laporan Kendala'], categories: ['Manajemen Kategori'], stats: ['Laporan & Statistik']
+  scan: ['Pindai Aset', 'Operasional'], moves: ['Mutasi Aset'], notif: ['Notifikasi Email'], loans: ['Peminjaman Aset'], maintenance: ['Jadwal Pemeliharaan'], opname: ['Stock Opname'], reports: ['Laporan Kendala'], categories: ['Manajemen Kategori'], stats: ['Laporan & Statistik']
 };
 const PAGE_ICONS = {dashboard:'grid', assets:'box', archive:'archive', scan:'scan', moves:'move', notif:'bell', loans:'loan', maintenance:'wrench', opname:'clipboard', reports:'report', categories:'tags', stats:'chart'};
 const icon = (name, className = '') => `<svg class="${className}" aria-hidden="true" viewBox="0 0 24 24"><use href="#icon-${name}"></use></svg>`;
@@ -110,9 +110,9 @@ const views = {
   },
   scan() {
     const a = scanned && active().find(x => x.code === scanned);
-    return `<div class="two"><section class="card"><h2>1. Pindai stiker</h2><div class="viewfinder"><video id="cam" playsinline muted></video><i></i></div>
+    return `<div class="two"><section class="card"><h2>1. Pindai QR aset terdaftar</h2><div class="viewfinder"><video id="cam" playsinline muted></video><i></i></div>
     <div class="tools">${btn('Buka kamera', 'camera', '', 'primary')}${btn('Tutup kamera', 'stopCam')}</div>
-    <section class="card"><h2>Tambah aset dari foto</h2><p class="muted">Kenali meja, kursi, sofa, laptop, keyboard, mouse, atau televisi. Hasil nama dan kategori perlu ditinjau; lokasi serta data lainnya tetap dilengkapi di formulir.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Ambil foto barang</button><input id="asset-photo" type="file" accept="image/*" capture="environment" hidden></div><p id="photo-status" class="muted" role="status" aria-live="polite">Foto diproses di browser dan tidak diunggah.</p></section>
+    <section class="card"><h2>Kenali barang untuk aset baru</h2><p class="muted">Foto meja, kursi, sofa, laptop, keyboard, mouse, atau televisi. Nama dan kategori yang terdeteksi akan mengisi formulir aset baru untuk ditinjau; lokasi serta data lainnya tetap dilengkapi di formulir.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Foto dan kenali barang</button><input id="asset-photo" type="file" accept="image/*" capture="environment" hidden></div><p id="photo-status" class="muted" role="status" aria-live="polite">Foto diproses di browser dan tidak diunggah.</p></section>
     <form id="manual" class="tools"><input name="code" list="codes" placeholder="Atau ketik kode aset" required><datalist id="codes">${active().map(x => `<option value="${esc(x.code)}">`).join('')}</datalist><button class="btn">Cari</button></form></section>
     <section class="card"><h2>2. Hasil pindai</h2>${a ? `<h2>${esc(a.code)} · ${esc(a.name)}</h2><p>${badge(a.status)}</p><p class="muted">${esc(a.unit)}, ${esc(a.loc)}<br>Pemegang: ${esc(a.pic || '-')}</p><div class="stack">${btn('Lihat detail', 'detail', a.code, 'primary')}${btn('Laporkan kendala', 'reportForm', a.code, 'danger')}${btn('Tandai sesuai (stock opname)', 'checkOk', a.code, 'success')}</div>` : '<p class="muted">Belum ada aset yang dipindai.</p>'}</section></div>`;
   },
