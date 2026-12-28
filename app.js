@@ -43,6 +43,16 @@ db.moves ||= [];
 db.notif ||= {email:'admin@example.com', maintenance:true, loans:true, reports:true};
 let scanned = '', stream = null;
 let page = 'dashboard', query = '', fUnit = '', fStatus = '', selected = new Set(), dark = false;
+let photoModelPromise = null;
+const PHOTO_ASSETS = {
+  'dining table': {cat:'FRK', name:'Meja'},
+  chair: {cat:'FRK', name:'Kursi'},
+  couch: {cat:'FRK', name:'Sofa'},
+  laptop: {cat:'CMP', name:'Laptop'},
+  keyboard: {cat:'CMP', name:'Keyboard'},
+  mouse: {cat:'CMP', name:'Mouse'},
+  tv: {cat:'ELK', name:'Televisi'}
+};
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
@@ -102,6 +112,7 @@ const views = {
     const a = scanned && active().find(x => x.code === scanned);
     return `<div class="two"><section class="card"><h2>1. Pindai stiker</h2><div class="viewfinder"><video id="cam" playsinline muted></video><i></i></div>
     <div class="tools">${btn('Buka kamera', 'camera', '', 'primary')}${btn('Tutup kamera', 'stopCam')}</div>
+    <section class="card"><h2>Tambah aset dari foto</h2><p class="muted">Kenali meja, kursi, sofa, laptop, keyboard, mouse, atau televisi. Hasil nama dan kategori perlu ditinjau; lokasi serta data lainnya tetap dilengkapi di formulir.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Ambil foto barang</button><input id="asset-photo" type="file" accept="image/*" capture="environment" hidden></div><p id="photo-status" class="muted" role="status" aria-live="polite">Foto diproses di browser dan tidak diunggah.</p></section>
     <form id="manual" class="tools"><input name="code" list="codes" placeholder="Atau ketik kode aset" required><datalist id="codes">${active().map(x => `<option value="${esc(x.code)}">`).join('')}</datalist><button class="btn">Cari</button></form></section>
     <section class="card"><h2>2. Hasil pindai</h2>${a ? `<h2>${esc(a.code)} · ${esc(a.name)}</h2><p>${badge(a.status)}</p><p class="muted">${esc(a.unit)}, ${esc(a.loc)}<br>Pemegang: ${esc(a.pic || '-')}</p><div class="stack">${btn('Lihat detail', 'detail', a.code, 'primary')}${btn('Laporkan kendala', 'reportForm', a.code, 'danger')}${btn('Tandai sesuai (stock opname)', 'checkOk', a.code, 'success')}</div>` : '<p class="muted">Belum ada aset yang dipindai.</p>'}</section></div>`;
   },
@@ -162,38 +173,100 @@ function readPhoto(file, cb) {
   img.src = url;
 }
 
+function loadPhotoImage(file) {
+  return new Promise((resolve, reject) => {
+    const image = new Image(), url = URL.createObjectURL(file);
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Foto tidak dapat dibaca.')); };
+    image.src = url;
+  });
+}
+
+function loadPhotoModel() {
+  if (typeof window.cocoSsd?.load !== 'function') throw new Error('Model pengenalan foto belum termuat.');
+  if (!photoModelPromise) {
+    photoModelPromise = window.cocoSsd.load({base:'mobilenet_v2'}).catch(error => {
+      photoModelPromise = null;
+      throw error;
+    });
+  }
+  return photoModelPromise;
+}
+
+async function recognizeAssetPhoto(input) {
+  const file = input.files?.[0], status = $('#photo-status');
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    status.textContent = 'Pilih berkas gambar yang valid.';
+    input.value = '';
+    return;
+  }
+  input.disabled = true;
+  try {
+    status.textContent = 'Memuat model pengenalan foto…';
+    const model = await loadPhotoModel();
+    status.textContent = 'Menganalisis foto…';
+    const image = await loadPhotoImage(file);
+    const predictions = await model.detect(image, 20, 0.35);
+    const match = predictions
+      .filter(item => item.score >= 0.45 && PHOTO_ASSETS[item.class])
+      .sort((a, b) => b.score - a.score)[0];
+    if (!match) {
+      status.textContent = 'Barang belum dikenali. Coba foto yang lebih jelas atau tambahkan aset secara manual.';
+      return;
+    }
+    const suggestion = PHOTO_ASSETS[match.class];
+    if (!db.categories.some(category => category.prefix === suggestion.cat)) {
+      status.textContent = 'Kategori untuk barang ini tidak tersedia. Periksa pengaturan kategori.';
+      return;
+    }
+    readPhoto(file, photo => {
+      status.textContent = `${suggestion.name} terdeteksi. Lengkapi data aset sebelum menyimpan.`;
+      assetForm('', {...suggestion, photo});
+    });
+  } catch (error) {
+    console.error('Gagal mengenali foto barang:', error);
+    status.textContent = 'Pengenalan foto gagal. Periksa koneksi lalu coba lagi.';
+  } finally {
+    input.disabled = false;
+    input.value = '';
+  }
+}
+
 function nextCode(prefix, unit) {
   const head = `${prefix}-${unit === 'Pangkal Balam' ? 'B' : unit[0]}-`;
   const max = Math.max(0, ...db.assets.filter(a => a.code.startsWith(head)).map(a => +a.code.slice(head.length)));
   return head + String(max + 1).padStart(3, '0');
 }
 
-function assetForm(code) {
+function assetForm(code, suggestion = null) {
   if (!db.categories.length) return toast('Tambahkan kategori terlebih dahulu.');
   const a = find(code);
   const specs = prefix => (db.categories.find(c => c.prefix === prefix)?.specs || []).map((s, i) => field(esc(s), input('spec' + i, a?.specs[s] || ''))).join('');
-  const cat = a?.cat || db.categories[0].prefix;
+  const cat = a?.cat || suggestion?.cat || db.categories[0].prefix;
   modal(a ? 'Edit aset ' + esc(a.code) : 'Tambah aset', `<div class="form">
     ${field('Kategori', select('cat', db.categories.map(c => [c.prefix, c.name]), cat))}
-    ${field('Nama barang', input('name', a?.name, 'required'))}
+    ${field('Nama barang', input('name', a?.name || suggestion?.name, 'required'))}
     ${field('Unit / daerah', select('unit', UNITS, a?.unit))}
     ${field('Lokasi / ruangan', input('loc', a?.loc, 'required'))}
     ${field('Penanggung jawab', input('pic', a?.pic))}
     ${field('Kondisi', select('status', STATUS, a?.status))}
     ${field('Pemeliharaan berikutnya', input('next', a?.next, 'type="date"'))}
     ${field('Foto', '<input type="file" name="photo" accept="image/*">')}
+    ${suggestion?.photo ? `<div class="full"><img src="${esc(suggestion.photo)}" alt="Foto barang yang dikenali" style="max-width:180px;max-height:120px;object-fit:cover;border-radius:8px"></div>` : ''}
     <div id="specs" class="form full">${specs(cat)}</div>
     ${field('Catatan', input('note', a?.note), 'full')}</div>`, f => {
     const c = db.categories.find(x => x.prefix === f.cat.value);
     const data = {name:f.name.value.trim(), cat:c.prefix, unit:f.unit.value, loc:f.loc.value.trim(), pic:f.pic.value.trim(), status:f.status.value, next:f.next.value, note:f.note.value.trim(), specs:Object.fromEntries(c.specs.map((s, i) => [s, f['spec' + i].value]))};
     if (!data.name || !data.loc) return toast('Nama dan lokasi wajib diisi.');
     readPhoto(f.photo.files[0], photo => {
+      const savedPhoto = photo || suggestion?.photo || '';
       if (a) {
         const changes = [['unit', 'Unit'], ['loc', 'Lokasi'], ['pic', 'Pemegang'], ['status', 'Kondisi']].filter(([k]) => a[k] !== data[k]).map(([k, l]) => `${l}: ${a[k] || '-'} → ${data[k] || '-'}`);
         a.history.push({date:iso(), text:changes.join('; ') || 'Data diperbarui'});
-        Object.assign(a, data, photo ? {photo} : {});
+        Object.assign(a, data, savedPhoto ? {photo:savedPhoto} : {});
       } else {
-        db.assets.unshift({...data, code:nextCode(c.prefix, data.unit), photo, archived:false, history:[{date:iso(), text:'Aset didaftarkan'}]});
+        db.assets.unshift({...data, code:nextCode(c.prefix, data.unit), photo:savedPhoto, archived:false, history:[{date:iso(), text:'Aset didaftarkan'}]});
       }
       done('Data aset disimpan.');
     });
@@ -361,6 +434,7 @@ function printStickers() {
 const actions = {
   go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); render(); },
   identifyQr() { stopCam(); scanned = ''; page = 'scan'; $('#side').classList.remove('open'); render(); camera(); },
+  captureAsset() { $('#asset-photo').click(); },
   close() { $('#modal').close(); },
   assetForm, detail, reportForm, loanForm, moveForm, bast, camera, stopCam,
   receive(id) { const m = db.moves.find(x => x.id === +id), a = find(m.code); if (!a) return toast('Aset sudah dihapus.'); a.unit = m.to; a.loc = m.loc; m.status = 'Selesai'; m.received = iso(); a.history.push({date:iso(), text:`Diterima di ${m.to}`}); done('Aset diterima di unit tujuan.'); },
@@ -388,6 +462,7 @@ document.addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'fUnit' || t.id === 'fStatus') { t.id === 'fUnit' ? fUnit = t.value : fStatus = t.value; $('#list').innerHTML = assetTable(); }
   if (t.dataset.code) t.checked ? selected.add(t.dataset.code) : selected.delete(t.dataset.code);
+  if (t.id === 'asset-photo') recognizeAssetPhoto(t);
 });
 document.addEventListener('submit', e => {
   const f = e.target.elements;
