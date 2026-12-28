@@ -41,8 +41,19 @@ db.loans ||= seed().loans;
 db.checks ||= {};
 db.moves ||= [];
 db.notif ||= {email:'admin@example.com', maintenance:true, loans:true, reports:true};
-let scanned = '', stream = null, assetCameraStream = null, assetCameraRequest = 0;
+let scanned = '', stream = null, assetCameraStream = null, assetCameraRequest = 0, assetRecognitionRequest = 0, photoModelPromise = null;
 let page = 'dashboard', query = '', fUnit = '', fStatus = '', selected = new Set(), dark = false;
+const PHOTO_ASSETS = {
+  'dining table': {name:'Meja', category:'FRK'},
+  chair: {name:'Kursi', category:'FRK'},
+  couch: {name:'Sofa', category:'FRK'},
+  laptop: {name:'Laptop', category:'CMP'},
+  keyboard: {name:'Keyboard', category:'CMP'},
+  mouse: {name:'Mouse', category:'CMP'},
+  tv: {name:'Televisi', category:'ELK'},
+  'cell phone': {name:'Ponsel', category:'ELK'},
+  remote: {name:'Remote', category:'ELK'}
+};
 
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
@@ -78,7 +89,7 @@ const views = {
   },
   assets() {
     return `<section class="card"><div class="tools">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn('Foto aset baru', 'captureAsset', '', 'success')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
-    <p id="photo-status" class="muted" role="status" aria-live="polite">Ambil foto langsung dengan kamera, lalu isi data aset secara manual.</p>
+    <p id="photo-status" class="muted" role="status" aria-live="polite">Foto aset baru untuk mengenali barang; periksa dan lengkapi data sebelum menyimpan.</p>
     <div class="tools"><input id="q" placeholder="Cari nama, kode, lokasi, pemegang" value="${esc(query)}"><select id="fUnit" aria-label="Unit">${opts([['', 'Semua unit'], ...UNITS], fUnit)}</select><select id="fStatus" aria-label="Status">${opts([['', 'Semua status'], ...STATUS], fStatus)}</select></div><div id="list">${assetTable()}</div></section>`;
   },
   archive() {
@@ -103,7 +114,7 @@ const views = {
     const a = scanned && active().find(x => x.code === scanned);
     return `<div class="two"><section class="card"><h2>1. Pindai QR aset terdaftar</h2><div class="viewfinder"><video id="cam" playsinline muted></video><i></i></div>
     <div class="tools">${btn('Buka kamera', 'camera', '', 'primary')}${btn('Tutup kamera', 'stopCam')}</div>
-    <section class="card"><h2>Tambah aset dengan foto</h2><p class="muted">Buka kamera untuk memotret barang. Setelah mengambil foto, isi nama, kategori, dan seluruh data aset secara manual.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Buka kamera untuk foto</button></div><p id="photo-status" class="muted" role="status" aria-live="polite">Foto tidak dianalisis otomatis.</p></section>
+    <section class="card"><h2>Tambah aset dengan foto</h2><p class="muted">Setelah foto diambil, sistem mencoba mengenali barang untuk mengisi nama dan kategori. Periksa dan ubah hasilnya, lalu lengkapi data lainnya secara manual.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Buka kamera untuk foto</button></div><p id="photo-status" class="muted" role="status" aria-live="polite">Nama dan kategori tetap bisa diubah sebelum disimpan.</p></section>
     <form id="manual" class="tools"><input name="code" list="codes" placeholder="Atau ketik kode aset" required><datalist id="codes">${active().map(x => `<option value="${esc(x.code)}">`).join('')}</datalist><button class="btn">Cari</button></form></section>
     <section class="card"><h2>2. Hasil pindai</h2>${a ? `<h2>${esc(a.code)} · ${esc(a.name)}</h2><p>${badge(a.status)}</p><p class="muted">${esc(a.unit)}, ${esc(a.loc)}<br>Pemegang: ${esc(a.pic || '-')}</p><div class="stack">${btn('Lihat detail', 'detail', a.code, 'primary')}${btn('Laporkan kendala', 'reportForm', a.code, 'danger')}${btn('Tandai sesuai (stock opname)', 'checkOk', a.code, 'success')}</div>` : '<p class="muted">Belum ada aset yang dipindai.</p>'}</section></div>`;
   },
@@ -163,6 +174,35 @@ function readPhoto(file, cb, onError) {
   img.onerror = () => { URL.revokeObjectURL(url); toast('Berkas foto tidak dapat dibaca.'); onError?.(); };
   img.src = url;
 }
+
+function loadPhotoModel() {
+  if (typeof window.cocoSsd?.load !== 'function') throw new Error('Model pengenalan foto belum termuat.');
+  if (!photoModelPromise) {
+    photoModelPromise = window.cocoSsd.load({base:'mobilenet_v2'}).catch(error => {
+      photoModelPromise = null;
+      throw error;
+    });
+  }
+  return photoModelPromise;
+}
+
+async function identifyAssetPhoto(canvas) {
+  const model = await loadPhotoModel();
+  const predictions = await model.detect(canvas, 20, 0.35);
+  const match = predictions
+    .filter(item => item.score >= 0.4 && PHOTO_ASSETS[item.class])
+    .sort((a, b) => b.score - a.score)[0];
+  if (!match) return {message:'Barang belum dikenali. Isi nama dan kategori secara manual.'};
+  const recognized = PHOTO_ASSETS[match.class];
+  const category = db.categories.find(item => item.prefix === recognized.category);
+  return {
+    name: recognized.name,
+    category: category?.prefix || '',
+    message: category
+      ? `${recognized.name} terdeteksi. Nama dan kategori dapat diubah sebelum disimpan.`
+      : `${recognized.name} terdeteksi, tetapi kategorinya tidak tersedia. Pilih kategori secara manual.`
+  };
+}
 function nextCode(prefix, unit) {
   const head = `${prefix}-${unit === 'Pangkal Balam' ? 'B' : unit[0]}-`;
   const max = Math.max(0, ...db.assets.filter(a => a.code.startsWith(head)).map(a => +a.code.slice(head.length)));
@@ -174,13 +214,13 @@ function assetForm(code, suggestion = null) {
   const a = find(code);
   const specs = prefix => (db.categories.find(c => c.prefix === prefix)?.specs || []).map((s, i) => field(esc(s), input('spec' + i, a?.specs[s] || ''))).join('');
   const photoEntry = !a && Boolean(suggestion?.photo);
-  const cat = a?.cat || (photoEntry ? '' : db.categories[0].prefix);
+  const cat = a?.cat || suggestion?.category || (photoEntry ? '' : db.categories[0].prefix);
   const categories = db.categories.map(c => [c.prefix, c.name]);
   const units = photoEntry ? [['', 'Pilih unit / daerah'], ...UNITS] : UNITS;
   const statuses = photoEntry ? [['', 'Pilih kondisi'], ...STATUS] : STATUS;
   modal(a ? 'Edit aset ' + esc(a.code) : 'Tambah aset', `<div class="form">
     ${field('Kategori', select('cat', photoEntry ? [['', 'Pilih kategori'], ...categories] : categories, cat, photoEntry ? 'required' : ''))}
-    ${field('Nama barang', input('name', a?.name, 'required'))}
+    ${field('Nama barang', input('name', a?.name || suggestion?.name, 'required'))}
     ${field('Unit / daerah', select('unit', units, a?.unit, photoEntry ? 'required' : ''))}
     ${field('Lokasi / ruangan', input('loc', a?.loc, 'required'))}
     ${field('Penanggung jawab', input('pic', a?.pic))}
@@ -188,6 +228,7 @@ function assetForm(code, suggestion = null) {
     ${field('Pemeliharaan berikutnya', input('next', a?.next, 'type="date"'))}
     ${field('Foto', '<input type="file" name="photo" accept="image/*">')}
     ${suggestion?.photo ? `<div class="full"><img src="${esc(suggestion.photo)}" alt="Foto barang terlampir" style="max-width:180px;max-height:120px;object-fit:cover;border-radius:8px"></div>` : ''}
+    ${suggestion?.message ? `<p class="full muted" role="status">${esc(suggestion.message)}</p>` : ''}
     <div id="specs" class="form full">${specs(cat)}</div>
     ${field('Catatan', input('note', a?.note), 'full')}</div>`, f => {
     const c = db.categories.find(x => x.prefix === f.cat.value);
@@ -258,7 +299,7 @@ async function captureAsset() {
   }
   stopAssetCamera();
   const request = assetCameraRequest;
-  modal('Foto aset baru', `<div class="viewfinder"><video id="asset-cam" playsinline muted></video></div><p class="muted">Arahkan kamera ke barang, ambil foto, lalu isi data aset secara manual.</p><div class="actions"><button type="button" class="btn primary" data-act="takeAssetPhoto">Ambil foto</button></div>`);
+  modal('Foto aset baru', `<div class="viewfinder"><video id="asset-cam" playsinline muted></video></div><p id="asset-recognition-status" class="muted" role="status" aria-live="polite">Arahkan kamera ke barang, lalu ambil foto.</p><div class="actions"><button type="button" class="btn primary" data-act="takeAssetPhoto">Ambil foto</button></div>`);
   try {
     const cameraStream = await navigator.mediaDevices.getUserMedia({audio:false, video:{facingMode:{ideal:'environment'}}});
     if (request !== assetCameraRequest) {
@@ -282,22 +323,34 @@ async function captureAsset() {
   }
 }
 
-function takeAssetPhoto() {
+async function takeAssetPhoto() {
   const video = $('#asset-cam');
   if (!video || !assetCameraStream || !video.videoWidth || !video.videoHeight) {
     return toast('Kamera belum siap. Tunggu pratinjau muncul lalu coba lagi.');
   }
   const canvas = document.createElement('canvas');
-  const ratio = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight));
+  const ratio = Math.min(1, 480 / Math.max(video.videoWidth, video.videoHeight));
   canvas.width = Math.round(video.videoWidth * ratio);
   canvas.height = Math.round(video.videoHeight * ratio);
   const context = canvas.getContext('2d');
   if (!context) return toast('Foto tidak dapat diproses. Coba lagi.');
   context.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const photo = canvas.toDataURL('image/jpeg', .82);
+  const photo = canvas.toDataURL('image/jpeg', .7);
+  const request = ++assetRecognitionRequest;
+  const status = $('#asset-recognition-status');
+  status.textContent = 'Foto diambil. Sedang mengenali barang…';
+  $('#modal [data-act="takeAssetPhoto"]').disabled = true;
   stopAssetCamera();
+  let recognition;
+  try {
+    recognition = await identifyAssetPhoto(canvas);
+  } catch (error) {
+    console.error('Gagal mengenali foto aset:', error);
+    recognition = {message:'Pengenalan otomatis tidak tersedia. Isi nama dan kategori secara manual.'};
+  }
+  if (request !== assetRecognitionRequest) return;
   $('#modal').close();
-  assetForm('', {photo});
+  assetForm('', {...recognition, photo});
 }
 
 function showScan(code) {
@@ -449,7 +502,7 @@ const actions = {
 };
 
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) actions[el.dataset.act](el.dataset.id, el); });
-$('#modal').addEventListener('close', stopAssetCamera);
+$('#modal').addEventListener('close', () => { stopAssetCamera(); assetRecognitionRequest++; });
 document.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('#list').innerHTML = assetTable(); } });
 document.addEventListener('change', e => {
   const t = e.target;
