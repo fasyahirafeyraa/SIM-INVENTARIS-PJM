@@ -87,7 +87,8 @@ const views = {
     <section class="card"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2>${table(['Aset', 'Tanggal'], due().map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code)} ${esc(x.name)}</td><td class="${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${tgl(x.next)}${x.next < iso() ? ' (lewat)' : ''}</td></tr>`))}</section></div>`;
   },
   assets() {
-    return `<section class="card"><div class="tools">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn(`${icon('scan', 'btn-icon')} Identifikasi QR`, 'identifyQr')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
+    return `<section class="card"><div class="tools">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn('Scan barang baru', 'captureAsset', '', 'success')}${btn(`${icon('scan', 'btn-icon')} Identifikasi QR`, 'identifyQr')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
+    <p id="photo-status" class="muted" role="status" aria-live="polite">Foto barang akan dikenali lalu dimasukkan ke formulir aset untuk ditinjau.</p>
     <div class="tools"><input id="q" placeholder="Cari nama, kode, lokasi, pemegang" value="${esc(query)}"><select id="fUnit" aria-label="Unit">${opts([['', 'Semua unit'], ...UNITS], fUnit)}</select><select id="fStatus" aria-label="Status">${opts([['', 'Semua status'], ...STATUS], fStatus)}</select></div><div id="list">${assetTable()}</div></section>`;
   },
   archive() {
@@ -112,7 +113,7 @@ const views = {
     const a = scanned && active().find(x => x.code === scanned);
     return `<div class="two"><section class="card"><h2>1. Pindai QR aset terdaftar</h2><div class="viewfinder"><video id="cam" playsinline muted></video><i></i></div>
     <div class="tools">${btn('Buka kamera', 'camera', '', 'primary')}${btn('Tutup kamera', 'stopCam')}</div>
-    <section class="card"><h2>Kenali barang untuk aset baru</h2><p class="muted">Foto meja, kursi, sofa, laptop, keyboard, mouse, atau televisi. Nama dan kategori yang terdeteksi akan mengisi formulir aset baru untuk ditinjau; lokasi serta data lainnya tetap dilengkapi di formulir.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Foto dan kenali barang</button><input id="asset-photo" type="file" accept="image/*" capture="environment" hidden></div><p id="photo-status" class="muted" role="status" aria-live="polite">Foto diproses di browser dan tidak diunggah.</p></section>
+    <section class="card"><h2>Kenali barang untuk aset baru</h2><p class="muted">Foto meja, kursi, sofa, laptop, keyboard, mouse, atau televisi. Nama dan kategori yang terdeteksi akan mengisi formulir aset baru untuk ditinjau; lokasi serta data lainnya tetap dilengkapi di formulir.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Foto dan kenali barang</button></div><p id="photo-status" class="muted" role="status" aria-live="polite">Foto diproses di browser dan tidak diunggah.</p></section>
     <form id="manual" class="tools"><input name="code" list="codes" placeholder="Atau ketik kode aset" required><datalist id="codes">${active().map(x => `<option value="${esc(x.code)}">`).join('')}</datalist><button class="btn">Cari</button></form></section>
     <section class="card"><h2>2. Hasil pindai</h2>${a ? `<h2>${esc(a.code)} · ${esc(a.name)}</h2><p>${badge(a.status)}</p><p class="muted">${esc(a.unit)}, ${esc(a.loc)}<br>Pemegang: ${esc(a.pic || '-')}</p><div class="stack">${btn('Lihat detail', 'detail', a.code, 'primary')}${btn('Laporkan kendala', 'reportForm', a.code, 'danger')}${btn('Tandai sesuai (stock opname)', 'checkOk', a.code, 'success')}</div>` : '<p class="muted">Belum ada aset yang dipindai.</p>'}</section></div>`;
   },
