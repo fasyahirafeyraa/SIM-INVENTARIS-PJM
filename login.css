@@ -4,13 +4,7 @@ body{margin:0;font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;color:
 .login-shell{width:min(1100px,100%);min-height:min(690px,calc(100vh - 60px));display:grid;grid-template-columns:1fr 1fr;overflow:hidden;background:#fff;border:1px solid #e8edf5;border-radius:28px;box-shadow:0 28px 90px #1b315018}
 .welcome-panel{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;padding:38px 44px 30px;color:#f7f9ff;background:linear-gradient(180deg,#1025418a 0%,#101d39ed 100%),url("login-background.jpg") 56% center/cover no-repeat}
 .welcome-panel::before{position:absolute;z-index:-1;inset:0;content:"";opacity:.24;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
-.brand{position:relative;z-index:1;display:inline-flex;align-items:center;gap:11px;width:max-content;color:inherit;text-decoration:none}
-.brand-mark{display:grid;width:42px;height:42px;place-items:center;border:1px solid #ffffff2d;border-radius:14px;background:linear-gradient(145deg,#ffffff24,#ffffff0a);color:#8ce6df;box-shadow:0 8px 25px #07122555}
-.brand-mark svg{width:27px;height:27px}
-.brand strong,.brand small{display:block}
-.brand strong{font-size:15px;letter-spacing:.015em}
-.brand small{margin-top:1px;color:#9eb0ce;font-size:9px;font-weight:700;letter-spacing:.2em}
-.welcome-copy{position:relative;z-index:1;margin-top:76px;max-width:390px}
+.welcome-copy{position:relative;z-index:1;margin-top:36px;max-width:390px}
 .eyebrow,.form-kicker{font-size:10px;font-weight:750;letter-spacing:.16em}
 .eyebrow{display:inline-flex;align-items:center;gap:9px;color:#c3d0e7}
 .status-dot{width:7px;height:7px;border-radius:50%;background:#4dd7c2;box-shadow:0 0 0 4px #4dd7c21b}
@@ -72,7 +66,6 @@ body{margin:0;font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;color:
   .login-page{padding:18px}
   .login-shell{min-height:0;grid-template-columns:1fr;max-width:520px;border-radius:23px}
   .welcome-panel{min-height:320px;padding:25px 28px 20px}
-  .welcome-copy{margin-top:36px}
   .welcome-copy h1{margin:12px 0 8px;font-size:37px}
   .welcome-copy p{max-width:390px;font-size:12px}
   .asset-preview{display:none}

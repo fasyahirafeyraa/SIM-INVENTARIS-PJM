@@ -4,7 +4,8 @@ body.dark{--bg:#0b1220;--card:#131d31;--text:#e8eefb;--muted:#9aa9c4;--line:#263
 body{font:14px/1.5 "Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--text);display:flex;min-height:100vh}
 aside{width:240px;background:var(--navy);color:#cbd5e1;padding:18px 12px;flex:none}
 .brand{display:flex;gap:10px;align-items:center;color:#fff;font-size:16px;margin-bottom:18px}
-.logo{background:linear-gradient(135deg,#2563eb,#06b6d4);border-radius:10px;padding:8px 10px;font-weight:700}
+.logo{width:124px;height:40px;display:grid;place-items:center;overflow:hidden;padding:0;background:#fff;border-radius:8px;font-weight:700}
+.logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}
 nav small{display:block;margin:16px 10px 6px;color:#7183a3;font-weight:700;font-size:11px;text-transform:uppercase}
 nav button{display:flex;justify-content:space-between;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:10px 12px;border-radius:10px;cursor:pointer}
 nav button:hover{background:#ffffff14}
@@ -69,8 +70,8 @@ body.dark{--bg:#0b1220;--line:#26334d}
 body{background:radial-gradient(ellipse at 90% 0%,#dbeafe88,transparent 38%),var(--bg)}
 body.dark{background:radial-gradient(ellipse at 90% 0%,#1d315088,transparent 40%),var(--bg)}
 aside{width:258px;padding:22px 14px;background:linear-gradient(165deg,#102649 0%,#0d1b34 48%,#091426 100%);box-shadow:8px 0 30px #0d1b341a}
-.brand{gap:12px;margin:2px 6px 28px;font-size:15px;letter-spacing:.01em}
-.logo{width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:13px;box-shadow:0 6px 18px #2563eb55}
+.brand{justify-content:center;margin:2px 6px 28px}
+.logo{position:relative;width:170px;height:48px;display:grid;place-items:center;overflow:hidden;padding:0;border-radius:8px;box-shadow:0 6px 18px #2563eb22}
 nav small{margin:22px 12px 8px;letter-spacing:.1em}
 nav button{min-height:42px;margin:3px 0;padding:10px 12px;border:1px solid transparent;transition:background .2s,border-color .2s,transform .2s}
 nav button:hover{background:#ffffff12;border-color:#ffffff12;transform:translateX(2px)}
@@ -157,3 +158,19 @@ h2{display:flex;align-items:center;gap:9px}
 .stat span.stat-label{max-width:100%;color:var(--muted)}
 .stat b{margin-top:7px}
 @media(max-width:480px){.stat{padding-right:58px}.stat-icon{top:13px;right:12px;width:32px;height:32px;padding:7px}}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand .brand-logo {
+  width: 110px;
+  height: 44px;
+  object-fit: contain;
+  background: #fff;
+  padding: 6px 8px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
