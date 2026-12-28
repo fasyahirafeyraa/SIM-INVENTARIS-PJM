@@ -19,7 +19,7 @@ nav em{font-style:normal;background:#ef4444;color:#fff;border-radius:20px;paddin
 .profile-copy{display:grid;min-width:0;line-height:1.35}
 .profile-copy strong{color:#fff;font-size:13px}
 .profile-copy small{color:#9aabc6;font-size:11px}
-.sidebar-logout{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border:1px solid #ffffff14;border-radius:10px;background:linear-gradient(135deg,#ffffff0b,#ffffff04);color:#d5deed;text-align:left;font-weight:600}
+aside .sidebar-logout{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border:1px solid #ffffff20;border-radius:10px;background:linear-gradient(135deg,#ffffff16,#ffffff08);color:#e2e8f0;text-align:left;font-weight:600}
 .sidebar-logout svg{width:17px;height:17px;flex:none;opacity:.85}
 aside .sidebar-logout:hover{border-color:#fb718566;background:linear-gradient(135deg,#ef444433,#ef444411);color:#fff}
 .profile-details{display:grid;gap:12px}
@@ -94,6 +94,7 @@ header .btn{box-shadow:0 2px 8px #0f172a0a}
 main{padding:22px 30px 38px;gap:20px}
 .card{border-radius:18px;padding:20px;border-color:color-mix(in srgb,var(--line) 82%,transparent);box-shadow:0 8px 28px #1024490a;transition:border-color .2s,box-shadow .2s}
 .card:not(.stat):hover{border-color:color-mix(in srgb,var(--blue) 25%,var(--line));box-shadow:0 12px 32px #10244912}
+.card:not(.stat){background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--blue) 12%,transparent),transparent 55%),linear-gradient(135deg,color-mix(in srgb,var(--blue) 7%,var(--card)),var(--card) 58%,color-mix(in srgb,#22d3ee 6%,var(--card)))}
 .stats{gap:16px}
 .stat{position:relative;isolation:isolate;overflow:hidden;border-top:0;padding:20px 20px 18px 22px;border-radius:17px;background:linear-gradient(135deg,var(--card),color-mix(in srgb,var(--c) 7%,var(--card)))}
 .stat::before{content:"";position:absolute;z-index:-1;top:0;bottom:0;left:0;width:4px;background:var(--c)}
@@ -108,6 +109,7 @@ h2{font-size:16px;font-weight:700;letter-spacing:-.015em}
 .tools{gap:9px;margin-bottom:14px}
 .btn,input,select,textarea{border-radius:10px}
 .btn{transition:transform .16s,box-shadow .16s,border-color .16s,background-color .16s}
+.btn:not(.primary):not(.success):not(.danger):not(.sidebar-logout){background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 9%,var(--card)),var(--card));border-color:color-mix(in srgb,var(--blue) 20%,var(--line))}
 .btn:hover{border-color:var(--blue);box-shadow:0 4px 12px #2563eb18}
 .btn:active{transform:translateY(1px)}
 .btn.primary,.btn.success,.btn.danger{box-shadow:0 4px 12px #0f172a12}
