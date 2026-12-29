@@ -154,7 +154,7 @@ dialog form>h2{font-size:20px;margin-bottom:18px}
   .barrow{grid-template-columns:minmax(72px,105px) 1fr 24px;gap:7px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){
-  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 .icon-sprite{position:absolute;width:0;height:0;overflow:hidden}
 #burger{display:block}
@@ -207,6 +207,32 @@ h2{display:flex;align-items:center;gap:9px}
 @keyframes dashboard-icon-pop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @keyframes dashboard-number{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
 @media(max-width:480px){.dashboard-hero{min-height:130px;padding:22px 20px}.hero-orb{width:58px;height:58px;border-radius:18px}.hero-orb svg{width:30px;height:30px}.hero-copy h2{font-size:22px}.hero-copy p{font-size:12px}}
+
+/* Polished transitions for every non-dashboard page */
+#page> :not(.dashboard-view){animation:page-enter .45s ease-out both}
+#page>.card,#page>.two>.card,#page>.stats>.stat,#page>.stats>.card{animation:page-card-enter .55s ease-out both}
+#page>.card:nth-of-type(2),#page>.two>.card:nth-child(2),#page>.stats>.stat:nth-child(2),#page>.stats>.card:nth-child(2){animation-delay:.08s}
+#page>.card:nth-of-type(3),#page>.two>.card:nth-child(3),#page>.stats>.stat:nth-child(3),#page>.stats>.card:nth-child(3){animation-delay:.16s}
+#page>.card:nth-of-type(4),#page>.stats>.stat:nth-child(4){animation-delay:.24s}
+#page>.card:nth-of-type(5),#page>.stats>.stat:nth-child(5){animation-delay:.32s}
+#page>.card:hover,#page>.two>.card:hover{transform:translateY(-3px);box-shadow:0 16px 36px #10244918}
+#page>.card h2,#page>.two>.card h2{margin:-4px -4px 14px;padding:10px 12px;border-left:4px solid var(--blue);border-radius:8px;background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 9%,transparent),transparent);letter-spacing:-.02em}
+#page>.card .tools .btn,#page>.two>.card .tools .btn{transition:transform .18s,box-shadow .18s,border-color .18s,filter .18s}
+#page>.card .tools .btn:hover,#page>.two>.card .tools .btn:hover{transform:translateY(-2px);box-shadow:0 7px 16px #2563eb20}
+#page>.card input,#page>.card select,#page>.card textarea,#page>.two>.card input,#page>.two>.card select,#page>.two>.card textarea{transition:border-color .18s,box-shadow .18s,background .18s}
+#page>.card input:focus,#page>.card select:focus,#page>.card textarea:focus,#page>.two>.card input:focus,#page>.two>.card select:focus,#page>.two>.card textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 14%,transparent)}
+#page>.card th,#page>.two>.card th{background:linear-gradient(135deg,color-mix(in srgb,var(--blue) 10%,var(--card)),color-mix(in srgb,#22d3ee 6%,var(--card)));color:var(--text)}
+#page>.card tbody tr,#page>.two>.card tbody tr{animation:page-row-enter .35s ease-out both}
+#page>.card tbody tr:nth-child(2),#page>.two>.card tbody tr:nth-child(2){animation-delay:.04s}
+#page>.card tbody tr:nth-child(3),#page>.two>.card tbody tr:nth-child(3){animation-delay:.08s}
+#page>.card tbody tr:nth-child(4),#page>.two>.card tbody tr:nth-child(4){animation-delay:.12s}
+#page>.card tbody tr:nth-child(5),#page>.two>.card tbody tr:nth-child(5){animation-delay:.16s}
+#page>.card tbody tr:hover,#page>.two>.card tbody tr:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--blue) 7%,var(--card)),color-mix(in srgb,#22d3ee 4%,var(--card)))}
+#page>.card .badge,#page>.two>.card .badge{box-shadow:0 2px 7px color-mix(in srgb,currentColor 12%,transparent)}
+#page>.card .scroll,#page>.two>.card .scroll{box-shadow:0 5px 18px #10244908}
+@keyframes page-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes page-card-enter{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes page-row-enter{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 .collapsed{width:72px;padding-left:10px;padding-right:10px}
 .collapsed .brand{margin-left:0;margin-right:0}
 .collapsed .logo{width:48px;height:48px}
