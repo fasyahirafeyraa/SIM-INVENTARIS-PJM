@@ -140,7 +140,7 @@ function render() {
   $('#title').innerHTML = `${icon(PAGE_ICONS[page], 'page-icon')}<span>${PAGES[page][0]}</span>`;
   $('#nav').innerHTML = Object.entries(PAGES).map(([k, [t, group]]) => {
     const n = k === 'reports' ? db.reports.filter(r => r.status === 'Baru').length : 0;
-    return `${group ? `<small>${group}</small>` : ''}<button data-act="go" data-id="${k}" class="${k === page ? 'on' : ''}"><span class="nav-label">${icon(PAGE_ICONS[k])}<span>${t}</span></span>${n ? `<em>${n}</em>` : ''}</button>`;
+    return `${group ? `<small>${group}</small>` : ''}<button data-act="go" data-id="${k}" class="${k === page ? 'on' : ''}" title="${esc(t)}"><span class="nav-label">${icon(PAGE_ICONS[k])}<span>${t}</span></span>${n ? `<em>${n}</em>` : ''}</button>`;
   }).join('');
   $('#page').innerHTML = views[page]();
 }
@@ -490,7 +490,21 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'manual') { e.preventDefault(); showScan(f.code.value.trim().toUpperCase()); }
   if (e.target.id === 'notifForm') { e.preventDefault(); db.notif = {email:f.email.value.trim(), maintenance:f.maintenance.checked, reports:f.reports.checked}; if (save()) toast('Pengaturan disimpan.'); render(); }
 });
-$('#burger').onclick = () => $('#side').classList.toggle('open');
+$('#burger').onclick = () => {
+  const side = $('#side');
+  if (window.matchMedia('(max-width:800px)').matches) {
+    side.classList.toggle('open');
+  } else {
+    const collapsed = side.classList.toggle('collapsed');
+    try { localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0'); }
+    catch (e) { toast('Status sidebar tidak dapat disimpan di peramban ini.'); }
+  }
+};
+try {
+  if (localStorage.getItem('sidebar-collapsed') === '1') $('#side').classList.add('collapsed');
+} catch (e) {
+  toast('Status sidebar sebelumnya tidak dapat dibaca dari peramban ini.');
+}
 $('#theme').onclick = () => { dark = !dark; document.body.classList.toggle('dark', dark); };
 $('#logout').onclick = () => { auth.signOut(); window.location.replace('login.html'); };
 render();
