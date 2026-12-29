@@ -172,6 +172,40 @@ h2{display:flex;align-items:center;gap:9px}
 .stat span.stat-label{max-width:100%;color:var(--muted)}
 .stat b{margin-top:7px}
 @media(max-width:480px){.stat{padding-right:58px}.stat-icon{top:13px;right:12px;width:32px;height:32px;padding:7px}}
+.dashboard-view{display:grid;gap:20px}
+.dashboard-hero{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;justify-content:space-between;min-height:150px;padding:26px 30px;border-radius:20px;background:linear-gradient(120deg,#1d4ed8,#2563eb 52%,#38bdf8);color:#fff;box-shadow:0 16px 38px #2563eb38;animation:dashboard-rise .55s ease-out both}
+.dashboard-hero::before,.dashboard-hero::after{content:"";position:absolute;z-index:-1;border-radius:50%;background:#ffffff18}
+.dashboard-hero::before{width:220px;height:220px;right:-70px;top:-130px}
+.dashboard-hero::after{width:130px;height:130px;left:40%;bottom:-95px}
+.hero-copy span{display:block;margin-bottom:5px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#dbeafe}
+.hero-copy h2{display:block;margin:0;color:#fff;font-size:clamp(22px,3vw,34px);letter-spacing:-.04em}
+.hero-copy p{margin-top:7px;color:#dbeafe;font-size:14px}
+.hero-orb{display:grid;place-items:center;width:82px;height:82px;flex:none;border:1px solid #ffffff55;border-radius:24px;background:#ffffff20;box-shadow:0 12px 30px #0f172a30;animation:dashboard-float 3.2s ease-in-out infinite}
+.hero-orb svg{width:42px;height:42px;color:#fff}
+.dashboard-view .stat{animation:dashboard-rise .55s ease-out both}
+.dashboard-view .stat:nth-child(1){animation-delay:.08s}
+.dashboard-view .stat:nth-child(2){animation-delay:.16s}
+.dashboard-view .stat:nth-child(3){animation-delay:.24s}
+.dashboard-view .stat:nth-child(4){animation-delay:.32s}
+.dashboard-view .stat:nth-child(5){animation-delay:.40s}
+.dashboard-view .stat:hover{transform:translateY(-6px);box-shadow:0 14px 30px #1024491c}
+.dashboard-view .stat:hover .stat-icon{animation:dashboard-icon-pop .35s ease-out}
+.dashboard-view .stat b{animation:dashboard-number .45s ease-out both}
+.dashboard-view .two>.card{animation:dashboard-rise .65s .42s ease-out both}
+.dashboard-view .barrow{animation:dashboard-fade .45s ease-out both}
+.dashboard-view .barrow:nth-child(1){animation-delay:.55s}
+.dashboard-view .barrow:nth-child(2){animation-delay:.65s}
+.dashboard-view .barrow:nth-child(3){animation-delay:.75s}
+.dashboard-view .barrow:nth-child(4){animation-delay:.85s}
+.dashboard-view .fill{transform-origin:left;animation:dashboard-grow .85s .45s ease-out both}
+.dashboard-view tbody tr{animation:dashboard-fade .4s ease-out both}
+@keyframes dashboard-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes dashboard-fade{from{opacity:0}to{opacity:1}}
+@keyframes dashboard-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes dashboard-float{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes dashboard-icon-pop{0%{transform:scale(.85)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes dashboard-number{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:480px){.dashboard-hero{min-height:130px;padding:22px 20px}.hero-orb{width:58px;height:58px;border-radius:18px}.hero-orb svg{width:30px;height:30px}.hero-copy h2{font-size:22px}.hero-copy p{font-size:12px}}
 .collapsed{width:72px;padding-left:10px;padding-right:10px}
 .collapsed .brand{margin-left:0;margin-right:0}
 .collapsed .logo{width:48px;height:48px}

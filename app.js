@@ -80,9 +80,11 @@ const views = {
   dashboard() {
     const a = active(), n = s => a.filter(x => x.status === s).length;
     const stat = (label, val, color, go, symbol, st = '') => `<button class="card stat" style="--c:var(--${color})" data-act="go" data-id="${go}" data-status="${st}">${icon(symbol, 'stat-icon')}<span class="stat-label">${label}</span><b>${val}</b></button>`;
-    return `<div class="stats">${stat('Total aset aktif', a.length, 'blue', 'assets', 'box')}${stat('Kondisi baik', n('Baik'), 'green', 'assets', 'check', 'Baik')}${stat('Dalam perbaikan', n('Perbaikan'), 'amber', 'assets', 'wrench', 'Perbaikan')}${stat('Rusak', n('Rusak'), 'red', 'assets', 'alert', 'Rusak')}${stat('Laporan belum selesai', db.reports.filter(r => r.status !== 'Selesai').length, 'red', 'reports', 'report')}</div>
+    const openReports = db.reports.filter(r => r.status !== 'Selesai').length;
+    return `<div class="dashboard-view"><section class="dashboard-hero"><div class="hero-copy"><span>Ringkasan aset</span><h2>Selamat datang kembali</h2><p>${a.length} aset aktif · ${openReports} laporan belum selesai</p></div><div class="hero-orb">${icon('box')}</div></section>
+    <div class="stats">${stat('Total aset aktif', a.length, 'blue', 'assets', 'box')}${stat('Kondisi baik', n('Baik'), 'green', 'assets', 'check', 'Baik')}${stat('Dalam perbaikan', n('Perbaikan'), 'amber', 'assets', 'wrench', 'Perbaikan')}${stat('Rusak', n('Rusak'), 'red', 'assets', 'alert', 'Rusak')}${stat('Laporan belum selesai', openReports, 'red', 'reports', 'report')}</div>
     <div class="two"><section class="card"><h2>${icon('chart', 'heading-icon')}Aset per kategori</h2>${bars(db.categories.map(c => [c.name, a.filter(x => x.cat === c.prefix).length]))}</section>
-    <section class="card"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2>${table(['Aset', 'Tanggal'], due().map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code)} ${esc(x.name)}</td><td class="${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${tgl(x.next)}${x.next < iso() ? ' (lewat)' : ''}</td></tr>`))}</section></div>`;
+    <section class="card"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2>${table(['Aset', 'Tanggal'], due().map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code)} ${esc(x.name)}</td><td class="${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${tgl(x.next)}${x.next < iso() ? ' (lewat)' : ''}</td></tr>`))}</section></div></div>`;
   },
   assets() {
     return `<section class="card"><div class="tools">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn('Foto aset baru', 'captureAsset', '', 'success')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
