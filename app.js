@@ -118,7 +118,7 @@ const views = {
     const n = db.notif, items = [
       ['maintenance', 'Jadwal pemeliharaan', due().map(a => `${a.code} ${a.name} (${tgl(a.next)})`)],
       ['reports', 'Laporan kendala baru', db.reports.filter(r => r.status === 'Baru').map(r => `${r.code}: ${r.issue}`)]];
-    return `<div class="two"><section class="card"><h2>Pengaturan</h2><form id="notifForm" class="stack"><label>Email penerima<input type="email" name="email" value="${esc(n.email)}" required></label>${items.map(([k, t]) => `<label class="switch"><input type="checkbox" name="${k}" ${n[k] ? 'checked' : ''}> ${t}</label>`).join('')}<button class="btn primary">Simpan pengaturan</button></form></section>
+    return `<div class="two"><section class="card"><h2>Pengaturan</h2><form id="notifForm" class="stack"><label>Email penerima<input type="email" name="email" value="${esc(n.email)}" required></label>${items.map(([k, t]) => `<label class="switch"><input type="checkbox" name="${k}" ${n[k] ? 'checked' : ''}> ${t}</label>`).join('')}<button class="btn primary">Simpan pengaturan</button><button type="button" class="btn success" data-act="kirimPengingat">Kirim pengingat sekarang</button></form></section>
     <section class="card"><h2>Pratinjau email</h2><div class="mail"><p class="muted">Kepada: ${esc(n.email)}<br>Subjek: Pengingat Simventa</p>${items.filter(([k]) => n[k]).map(([, t, list]) => `<h4>${t} (${list.length})</h4><ul>${list.map(x => `<li>${esc(x)}</li>`).join('') || '<li class="muted">Tidak ada</li>'}</ul>`).join('')}</div></section></div>`;
   },
   categories() {
@@ -455,11 +455,32 @@ function printStickers() {
   setTimeout(() => { window.print(); document.body.classList.remove('printing'); }, 300);
 }
 
+// Tempel URL web app Google Apps Script di sini
+const URL_EMAIL = 'https://script.google.com/macros/s/AKfycbwhK7rQeGR0tzK0DVzb3I4DpxsjSh_ZXbeKn0SXmeGZfhK8cmHdBEgvKjulIprn8M2e/exec';
+
+async function kirimPengingat() {
+  if (!URL_EMAIL) return toast('URL Apps Script belum diisi di app.js.');
+  const n = db.notif, bagian = [];
+  if (n.maintenance && due().length) bagian.push('Jadwal pemeliharaan:\n' + due().map(a => `- ${a.code} ${a.name} (${tgl(a.next)})`).join('\n'));
+  const baru = db.reports.filter(r => r.status === 'Baru');
+  if (n.reports && baru.length) bagian.push('Laporan kendala baru:\n' + baru.map(r => `- ${r.code}: ${r.issue}`).join('\n'));
+  if (!bagian.length) return toast('Tidak ada yang perlu diingatkan.');
+  try {
+    const response = await fetch(URL_EMAIL, {method:'POST', body:JSON.stringify({email:n.email, isi:bagian.join('\n\n')})});
+    const hasil = await response.json();
+    toast(hasil.ok ? 'Email pengingat terkirim.' : 'Gagal mengirim: ' + hasil.pesan);
+  } catch (error) {
+    console.error(error);
+    toast('Gagal menghubungi layanan email.');
+  }
+}
+
 const actions = {
   go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); render(); },
   profile() { modal('Profil Pengguna', '<div class="profile-details"><div><span class="muted">Nama</span><strong>Administrator</strong></div><div><span class="muted">Peran</span><strong>Pengelola sistem aset</strong></div></div>'); },
   captureAsset,
   takeAssetPhoto,
+  kirimPengingat,
   close() { stopAssetCamera(); $('#modal').close(); },
   assetForm, detail, reportForm, camera, stopCam,
   maintain(code) { const a = find(code); a.history.push({date:iso(), text:'Pemeliharaan selesai'}); a.next = iso(90); done('Jadwal berikutnya 90 hari lagi.'); },
