@@ -175,7 +175,7 @@ function loadPhotoModel() {
   return photoModelPromise;
 }
 
-async function identifyAssetPhoto(canvas) {
+async function identifyOffline(canvas) {
   const model = await loadPhotoModel();
   const predictions = await model.detect(canvas, 20, 0.35);
   const match = predictions
@@ -191,6 +191,25 @@ async function identifyAssetPhoto(canvas) {
       ? `${recognized.name} terdeteksi. Nama dan kategori dapat diubah sebelum disimpan.`
       : `${recognized.name} terdeteksi, tetapi kategorinya tidak tersedia. Pilih kategori secara manual.`
   };
+}
+// Coba Gemini lebih dulu; jika gagal, pakai model di peramban
+async function identifyAssetPhoto(canvas) {
+  try {
+    const response = await fetch('/api/kenali', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({foto: canvas.toDataURL('image/jpeg', .8).split(',')[1], kategori: db.categories.map(({prefix, name}) => ({prefix, name}))}),
+      signal: AbortSignal.timeout(20000)
+    });
+    if (!response.ok) throw new Error('Layanan pengenalan gagal: ' + response.status);
+    const {nama, kategori} = await response.json();
+    if (!nama) return {message:'Barang belum dikenali. Isi nama dan kategori secara manual.'};
+    const category = db.categories.find(item => item.prefix === kategori);
+    return {name: nama, category: category?.prefix || '', message: `${nama} terdeteksi. Periksa nama dan kategori sebelum disimpan.`};
+  } catch (error) {
+    console.warn(error);
+    return identifyOffline(canvas);
+  }
 }
 function nextCode(prefix, unit) {
   const head = `${prefix}-${unit === 'Pangkal Balam' ? 'B' : unit[0]}-`;
