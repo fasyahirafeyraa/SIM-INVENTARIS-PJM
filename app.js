@@ -66,7 +66,7 @@ const due = () => active().filter(a => a.next && a.next <= iso(7)).sort((x, y) =
 const badge = s => `<span class="badge ${s}">${s}</span>`;
 const btn = (label, act, id = '', cls = '') => `<button type="button" class="btn small ${cls}" data-act="${act}" data-id="${esc(id)}">${label}</button>`;
 const opts = (list, value) => list.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(t)}</option>`; }).join('');
-const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="muted">Belum ada data.</td></tr>`}</tbody></table></div>`;
+const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="muted empty-cell">Belum ada data.</td></tr>`}</tbody></table></div>`;
 const bars = pairs => { const max = Math.max(1, ...pairs.map(p => p[1])); return pairs.map(([l, n]) => `<div class="barrow"><span>${esc(l)}</span><div class="track"><div class="fill" style="width:${n / max * 100}%"></div></div><b>${n}</b></div>`).join(''); };
 
 const PAGES = {
@@ -87,7 +87,7 @@ const views = {
     <section class="card"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2>${table(['Aset', 'Tanggal'], due().map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code)} ${esc(x.name)}</td><td class="${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${tgl(x.next)}${x.next < iso() ? ' (lewat)' : ''}</td></tr>`))}</section></div></div>`;
   },
   assets() {
-    return `<section class="card"><div class="tools">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn('Foto aset baru', 'captureAsset', '', 'success')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
+    return `<section class="card"><div class="tools tools-right">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn('Foto aset baru', 'captureAsset', '', 'success')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
     <p id="photo-status" class="muted" role="status" aria-live="polite">Foto aset baru untuk mengenali barang; periksa dan lengkapi data sebelum menyimpan.</p>
     <div class="tools"><input id="q" placeholder="Cari nama, kode, lokasi, pemegang" value="${esc(query)}"><select id="fUnit" aria-label="Unit">${opts([['', 'Semua unit'], ...UNITS], fUnit)}</select><select id="fStatus" aria-label="Status">${opts([['', 'Semua status'], ...STATUS], fStatus)}</select></div><div id="list">${assetTable()}</div></section>`;
   },
@@ -95,7 +95,7 @@ const views = {
     return `<section class="card">${table(['Kode', 'Nama', 'Kategori', 'Lokasi terakhir', 'Aksi'], db.assets.filter(a => a.archived).map(a => `<tr><td><b>${esc(a.code)}</b></td><td>${esc(a.name)}</td><td>${esc(catName(a.cat))}</td><td>${esc(a.loc)}</td><td>${btn('Pulihkan', 'restore', a.code, 'success')} ${btn('Hapus permanen', 'destroy', a.code, 'danger')}</td></tr>`))}</section>`;
   },
   reports() {
-    return `<section class="card"><div class="tools">${btn('+ Buat laporan', 'reportForm', '', 'primary')}</div>${table(['Tanggal', 'Kode aset', 'Pelapor', 'Kendala', 'Bukti', 'Status', 'Aksi'], db.reports.map(r => `<tr><td>${tgl(r.date)}</td><td>${esc(r.code)}</td><td>${esc(r.reporter)}</td><td>${esc(r.issue)}</td><td>${r.photo ? `<img class="thumb" src="${esc(r.photo)}" alt="Bukti">` : '-'}</td><td>${badge(r.status)}</td><td>${r.status === 'Baru' ? btn('Proses', 'advance', r.id, 'primary') : r.status === 'Diproses' ? btn('Selesaikan', 'advance', r.id, 'success') : ''} ${btn('Hapus', 'delReport', r.id)}</td></tr>`))}</section>`;
+    return `<section class="card"><div class="tools tools-right">${btn('+ Buat laporan', 'reportForm', '', 'primary')}</div>${table(['Tanggal', 'Kode aset', 'Pelapor', 'Kendala', 'Bukti', 'Status', 'Aksi'], db.reports.map(r => `<tr><td>${tgl(r.date)}</td><td>${esc(r.code)}</td><td>${esc(r.reporter)}</td><td>${esc(r.issue)}</td><td>${r.photo ? `<img class="thumb" src="${esc(r.photo)}" alt="Bukti">` : '-'}</td><td>${badge(r.status)}</td><td>${r.status === 'Baru' ? btn('Proses', 'advance', r.id, 'primary') : r.status === 'Diproses' ? btn('Selesaikan', 'advance', r.id, 'success') : ''} ${btn('Hapus', 'delReport', r.id)}</td></tr>`))}</section>`;
   },
   maintenance() {
     const list = active().filter(a => a.next).sort((x, y) => x.next.localeCompare(y.next));
@@ -122,7 +122,7 @@ const views = {
     <section class="card"><h2>Pratinjau email</h2><div class="mail"><p class="muted">Kepada: ${esc(n.email)}<br>Subjek: Pengingat Simventa</p>${items.filter(([k]) => n[k]).map(([, t, list]) => `<h4>${t} (${list.length})</h4><ul>${list.map(x => `<li>${esc(x)}</li>`).join('') || '<li class="muted">Tidak ada</li>'}</ul>`).join('')}</div></section></div>`;
   },
   categories() {
-    return `<section class="card"><div class="tools">${btn('+ Tambah kategori', 'catForm', '', 'primary')}</div>${table(['Kategori', 'Prefix', 'Input spesifikasi', 'Aksi'], db.categories.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.prefix)}</td><td class="muted">${esc(c.specs.join(', '))}</td><td>${btn('Edit', 'catForm', c.prefix)} ${btn('Hapus', 'delCat', c.prefix, 'danger')}</td></tr>`))}</section>`;
+    return `<section class="card"><div class="tools tools-right">${btn('+ Tambah kategori', 'catForm', '', 'primary')}</div>${table(['Kategori', 'Prefix', 'Input spesifikasi', 'Aksi'], db.categories.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.prefix)}</td><td class="muted">${esc(c.specs.join(', '))}</td><td>${btn('Edit', 'catForm', c.prefix)} ${btn('Hapus', 'delCat', c.prefix, 'danger')}</td></tr>`))}</section>`;
   },
   stats() {
     const a = active(), ok = a.length ? Math.round(a.filter(x => x.status === 'Baik').length / a.length * 100) : 0;
