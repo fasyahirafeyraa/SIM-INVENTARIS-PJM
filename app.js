@@ -111,7 +111,9 @@ const donut = list => {
   let offset = 0;
   const rings = total ? list.map(([, n, color]) => {
     const len = (n / total) * c;
-    const seg = n ? `<circle class="donut-ring" cx="72" cy="72" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" stroke-linecap="butt"/>` : '';
+    const endOffset = -offset;
+    const startOffset = endOffset + len;
+    const seg = n ? `<circle class="donut-ring" cx="72" cy="72" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${endOffset.toFixed(2)}" style="--start-offset:${startOffset.toFixed(2)};--end-offset:${endOffset.toFixed(2)}" stroke-linecap="butt"/>` : '';
     offset += len;
     return seg;
   }).join('') : '';
@@ -215,13 +217,40 @@ function assetTable() {
   return table(['Pilih', 'Foto', 'Kode', 'Nama', 'Unit / lokasi', 'Pemegang', 'Pemeliharaan', 'Status', 'Aksi'], list.map(a => `<tr><td><input type="checkbox" data-code="${esc(a.code)}" aria-label="Pilih ${esc(a.code)}" ${selected.has(a.code) ? 'checked' : ''}></td><td>${a.photo ? `<img class="thumb" src="${esc(a.photo)}" alt="">` : '<span class="muted">-</span>'}</td><td>${btn(esc(a.code), 'detail', a.code, 'code-chip')}</td><td><b>${esc(a.name)}</b><br><span class="muted">${esc(catName(a.cat))}</span></td><td>${esc(a.unit)}<br><span class="muted">${esc(a.loc)}</span></td><td>${esc(a.pic || '-')}</td><td>${tgl(a.next)}</td><td>${badge(a.status)}</td><td style="white-space:nowrap">${btn('Detail', 'detail', a.code)} ${btn('Edit', 'assetForm', a.code)} ${btn('Arsipkan', 'archive', a.code)}</td></tr>`));
 }
 
+function animateCounters() {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('#page .stat b').forEach(el => {
+    const raw = el.textContent.trim();
+    const match = /^(\d+)(%?)$/.exec(raw);
+    if (!match) return;
+    const target = Number(match[1]);
+    const suffix = match[2];
+    if (target <= 0) return;
+    const duration = 560;
+    const start = performance.now();
+    const step = now => {
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    el.textContent = '0' + suffix;
+    requestAnimationFrame(step);
+  });
+}
+
 function render() {
-  $('#title').innerHTML = `${icon(PAGE_ICONS[page], 'page-icon')}<span>${PAGES[page][0]}</span>`;
+  const titleEl = $('#title');
+  titleEl.innerHTML = `${icon(PAGE_ICONS[page], 'page-icon')}<span>${PAGES[page][0]}</span>`;
+  titleEl.classList.remove('title-anim');
+  void titleEl.offsetWidth;
+  titleEl.classList.add('title-anim');
   $('#nav').innerHTML = Object.entries(PAGES).map(([k, [t, group]]) => {
     const n = k === 'reports' ? db.reports.filter(r => r.status === 'Baru').length : 0;
     return `${group ? `<small>${group}</small>` : ''}<button data-act="go" data-id="${k}" class="${k === page ? 'on' : ''}" title="${esc(t)}"><span class="nav-label">${icon(PAGE_ICONS[k])}<span>${t}</span></span>${n ? `<em>${n}</em>` : ''}</button>`;
   }).join('');
   $('#page').innerHTML = views[page]();
+  animateCounters();
 }
 
 function modal(title, body, onSave) {
@@ -614,7 +643,12 @@ const applyTheme = isDark => {
   dark = isDark;
   document.body.classList.toggle('dark', dark);
   const tBtn = $('#theme');
-  if (tBtn) tBtn.innerHTML = `${icon(dark ? 'sun' : 'moon')}<span>${dark ? 'Mode Terang' : 'Mode Gelap'}</span>`;
+  if (tBtn) {
+    tBtn.innerHTML = `${icon(dark ? 'sun' : 'moon')}<span>${dark ? 'Mode Terang' : 'Mode Gelap'}</span>`;
+    tBtn.classList.remove('spin');
+    void tBtn.offsetWidth;
+    tBtn.classList.add('spin');
+  }
   try { localStorage.setItem('simventa-theme', dark ? 'dark' : 'light'); } catch (e) {}
 };
 try {
