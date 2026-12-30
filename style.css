@@ -89,7 +89,7 @@ nav button:hover{background:#ffffff12;border-color:#ffffff12;transform:translate
 nav button.on{background:linear-gradient(105deg,#2563eb,#397af0 65%,#398be9);box-shadow:0 7px 18px #2563eb3b}
 nav em{min-width:24px;text-align:center}
 .content{min-height:100vh}
-header{position:sticky;top:0;z-index:4;min-height:76px;padding:14px 30px;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent)}
+.content>header{position:-webkit-sticky;position:sticky;top:0;z-index:30;width:100%;min-height:76px;padding:14px 30px;background:color-mix(in srgb,var(--bg) 84%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 72%,transparent);box-shadow:0 5px 18px #10244908}
 header h1{font-size:clamp(20px,2vw,26px);font-weight:750;letter-spacing:-.035em}
 header .btn{box-shadow:0 2px 8px #0f172a0a}
 main{padding:22px 30px 38px;gap:20px}
