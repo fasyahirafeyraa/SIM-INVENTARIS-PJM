@@ -5,9 +5,6 @@ body{margin:0;font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;color:
 .welcome-panel{position:relative;isolation:isolate;display:flex;flex-direction:column;overflow:hidden;padding:38px 44px 30px;color:#f7f9ff;background:linear-gradient(180deg,#1025418a 0%,#101d39ed 100%),url("login-background.jpg") 56% center/cover no-repeat}
 .welcome-panel::before{position:absolute;z-index:-1;inset:0;content:"";opacity:.24;background-image:linear-gradient(#ffffff0b 1px,transparent 1px),linear-gradient(90deg,#ffffff0b 1px,transparent 1px);background-size:38px 38px;mask-image:linear-gradient(180deg,#000,transparent 85%)}
 .welcome-copy{position:relative;z-index:1;margin-top:36px;max-width:390px}
-.welcome-brand{position:relative;width:min(100%,310px);margin-bottom:26px;padding:7px;border:1px solid #76b5ff40;border-radius:15px;background:linear-gradient(135deg,#102541ee,#0a1530f2);box-shadow:0 12px 34px #06132a80,0 0 28px #2688ff22;overflow:hidden;animation:brand-glow 4s ease-in-out infinite}
-.welcome-brand::after{position:absolute;inset:-60% -35%;content:"";background:linear-gradient(110deg,transparent 34%,#ffffff24 48%,transparent 62%);transform:translateX(-65%);animation:brand-shine 5s ease-in-out infinite;pointer-events:none}
-.welcome-brand img{display:block;width:100%;height:auto;border-radius:9px}
 .eyebrow,.form-kicker{font-size:10px;font-weight:750;letter-spacing:.16em}
 .eyebrow{display:inline-flex;align-items:center;gap:9px;color:#c3d0e7}
 .status-dot{width:7px;height:7px;border-radius:50%;background:#4dd7c2;box-shadow:0 0 0 4px #4dd7c21b}
@@ -90,5 +87,3 @@ body{margin:0;font:15px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;color:
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
-@keyframes brand-glow{0%,100%{box-shadow:0 12px 34px #06132a80,0 0 20px #2688ff18}50%{box-shadow:0 14px 38px #06132a90,0 0 34px #2688ff38}}
-@keyframes brand-shine{0%,55%{transform:translateX(-65%)}72%,100%{transform:translateX(65%)}}
