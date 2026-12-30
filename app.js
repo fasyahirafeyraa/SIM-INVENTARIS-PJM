@@ -1,6 +1,7 @@
 'use strict';
-const auth = window.demoAuth;
-if (!auth || !auth.isAuthenticated()) {
+(async () => {
+const auth = window.cloudAuth;
+if (!auth || !(await auth.session())) {
   window.location.replace('login.html');
 } else {
 const KEY = 'sistem-aset-v1';
@@ -34,9 +35,20 @@ function seed() {
   };
 }
 
-let db = seed();
-try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.assets) db = s; } catch (e) {}
+let local = null;
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.assets) local = s; } catch (e) {}
+let db;
+try { db = await window.cloudDb.load(); }
+catch (error) {
+  console.error(error);
+  $('#page').innerHTML = `<section class="card"><h2>Data tidak dapat dimuat</h2><p>${esc(error.message)}</p><p class="muted">Periksa koneksi internet, lalu muat ulang halaman.</p></section>`;
+  return;
+}
+// Database masih kosong: isi pertama kali dengan data di perangkat ini atau data contoh
+const firstUse = !db.categories.length && !db.assets.length;
+if (firstUse) db = local || seed();
 db.checks ||= {};
+db.notif = local?.notif || db.notif;
 db.notif ||= {email:'admin@example.com', maintenance:true, reports:true};
 let scanned = '', stream = null, assetCameraStream = null, assetCameraRequest = 0, assetRecognitionRequest = 0, photoModelPromise = null;
 let page = 'dashboard', query = '', fUnit = '', fStatus = '', selected = new Set(), dark = false;
@@ -52,7 +64,9 @@ const PHOTO_ASSETS = {
   remote: {name:'Remote', category:'ELK'}
 };
 
+const syncFailed = error => toast('Gagal menyimpan ke database: ' + error.message);
 function save() {
+  window.cloudDb.sync(db, syncFailed);
   try { localStorage.setItem(KEY, JSON.stringify(db)); return true; }
   catch (e) { toast('Penyimpanan penuh atau diblokir. Perubahan hilang jika halaman ditutup.'); return false; }
 }
@@ -529,6 +543,8 @@ try {
   toast('Status sidebar sebelumnya tidak dapat dibaca dari peramban ini.');
 }
 $('#theme').onclick = () => { dark = !dark; document.body.classList.toggle('dark', dark); };
-$('#logout').onclick = () => { auth.signOut(); window.location.replace('login.html'); };
+$('#logout').onclick = () => { auth.signOut().then(() => { localStorage.removeItem(KEY); window.location.replace('login.html'); }); };
 render();
+if (firstUse) window.cloudDb.sync(db, syncFailed);
 }
+})();
