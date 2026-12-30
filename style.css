@@ -146,52 +146,42 @@ aside > * {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 2px 2px 18px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 4px 2px 18px;
+  padding: 2px 4px 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .logo {
   position: relative;
   width: 100%;
-  height: 62px;
+  min-height: 56px;
   display: grid;
   place-items: center;
-  padding: 0 14px;
-  background: #ffffff;
-  border-radius: 14px;
+  padding: 4px 6px;
+  background: transparent;
+  border-radius: 13px;
+  border: 1px solid transparent;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.65);
-  box-shadow: 0 8px 24px rgba(3, 10, 24, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  transition: width 0.26s ease, height 0.26s ease, padding 0.26s ease, border-radius 0.26s ease;
-}
-
-.logo::after {
-  content: "";
-  position: absolute;
-  inset: -45% -25%;
-  background: linear-gradient(115deg, transparent 42%, rgba(37, 99, 235, 0.08) 50%, transparent 58%);
-  transform: translateX(-85%);
-  animation: brand-shine 8s ease-in-out infinite;
-  pointer-events: none;
+  transition: width 0.26s ease, height 0.26s ease, min-height 0.26s ease, padding 0.26s ease, background 0.26s ease, border-color 0.26s ease, box-shadow 0.26s ease;
 }
 
 .logo-crop {
   position: relative;
   display: block;
-  width: min(176px, 100%);
-  aspect-ratio: 1360 / 396;
+  width: min(216px, 100%);
+  aspect-ratio: 1198 / 268;
   overflow: hidden;
   flex: none;
+  filter: drop-shadow(0 4px 14px rgba(56, 189, 248, 0.22));
 }
 
 .logo img {
   position: absolute;
   max-width: none;
-  width: 111.76%;
-  height: 121.21%;
-  left: -2.94%;
-  top: -10.1%;
+  width: 104.51%;
+  height: 131.34%;
+  left: -1.67%;
+  top: -16.42%;
   display: block;
   pointer-events: none;
   user-select: none;
@@ -453,21 +443,26 @@ aside.collapsed {
 aside.collapsed .logo {
   width: 48px;
   height: 48px;
+  min-height: 48px;
   padding: 0;
   border-radius: 13px;
+  background: linear-gradient(145deg, rgba(56, 189, 248, 0.2), rgba(37, 99, 235, 0.16));
+  border-color: rgba(147, 197, 253, 0.28);
+  box-shadow: 0 8px 20px rgba(3, 10, 24, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 aside.collapsed .logo-crop {
-  width: 38px;
-  height: 38px;
+  width: 30px;
+  height: 30px;
   aspect-ratio: 1 / 1;
+  filter: none;
 }
 
 aside.collapsed .logo img {
-  width: 383.84%;
-  height: 121.21%;
-  left: -10.1%;
-  top: -10.1%;
+  width: 481.54%;
+  height: 135.38%;
+  left: -0.38%;
+  top: -17.31%;
 }
 
 aside.collapsed nav small {
@@ -2022,22 +2017,26 @@ tbody tr:nth-child(8) { animation-delay: 0.24s; }
 
   aside.collapsed .logo {
     width: 100%;
-    height: 62px;
-    padding: 0 14px;
-    border-radius: 14px;
+    height: auto;
+    min-height: 56px;
+    padding: 4px 6px;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
   }
 
   aside.collapsed .logo-crop {
-    width: min(176px, 100%);
+    width: min(216px, 100%);
     height: auto;
-    aspect-ratio: 1360 / 396;
+    aspect-ratio: 1198 / 268;
+    filter: drop-shadow(0 4px 14px rgba(56, 189, 248, 0.22));
   }
 
   aside.collapsed .logo img {
-    width: 111.76%;
-    height: 121.21%;
-    left: -2.94%;
-    top: -10.1%;
+    width: 104.51%;
+    height: 131.34%;
+    left: -1.67%;
+    top: -16.42%;
   }
 
   aside.collapsed nav small {
