@@ -1,9 +1,32 @@
 'use strict';
 (async () => {
 const auth = window.cloudAuth;
-if (!auth || !(await auth.session())) {
+const session = auth ? await auth.session() : null;
+if (!session) {
   window.location.replace('login.html');
 } else {
+const user = session.user || {};
+const userMeta = user.user_metadata || {};
+const appMeta = user.app_metadata || {};
+const userEmail = String(user.email || '').trim();
+const formatNameFromEmail = email => {
+  const localPart = email.split('@')[0] || '';
+  const words = localPart.split(/[._-]+/).filter(Boolean);
+  return words.length ? words.map(w => w[0].toUpperCase() + w.slice(1)).join(' ') : 'Pengguna';
+};
+const userName = String(userMeta.full_name || userMeta.name || userMeta.display_name || '').trim() || formatNameFromEmail(userEmail);
+const rawRole = String(userMeta.role || appMeta.role || '').trim();
+const userRole = rawRole && rawRole.toLowerCase() !== 'authenticated' ? rawRole : 'Pengelola sistem aset';
+const nameParts = userName.split(/\s+/).filter(Boolean);
+const userInitials = (nameParts.length >= 2 ? nameParts[0][0] + nameParts[1][0] : userName.slice(0, 2)).toUpperCase() || 'U';
+const profileAvatar = document.querySelector('.profile-avatar');
+const profileName = document.querySelector('.profile-copy strong');
+const profileSub = document.querySelector('.profile-copy small');
+const profileBtn = document.querySelector('.sidebar-profile');
+if (profileAvatar) profileAvatar.textContent = userInitials;
+if (profileName) profileName.textContent = userName;
+if (profileSub) profileSub.textContent = userEmail || userRole;
+if (profileBtn) profileBtn.title = `${userName}${userEmail ? ' · ' + userEmail : ''}`;
 const KEY = 'sistem-aset-v1';
 const UNITS = ['Palembang', 'Jambi', 'Pangkal Balam'];
 const STATUS = ['Baik', 'Perbaikan', 'Rusak'];
@@ -531,7 +554,7 @@ async function kirimPengingat() {
 
 const actions = {
   go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); $('#side-backdrop')?.classList.remove('show'); render(); },
-  profile() { modal('Profil Pengguna', '<div class="profile-details"><div><span class="muted">Nama</span><strong>Administrator</strong></div><div><span class="muted">Peran</span><strong>Pengelola sistem aset</strong></div></div>'); },
+  profile() { modal('Profil Pengguna', `<div class="profile-details"><div><span class="muted">Nama</span><strong>${esc(userName)}</strong></div><div><span class="muted">Email</span><strong>${esc(userEmail || '-')}</strong></div><div><span class="muted">Peran</span><strong>${esc(userRole)}</strong></div></div>`); },
   captureAsset,
   takeAssetPhoto,
   kirimPengingat,

@@ -406,6 +406,9 @@ nav em {
 .profile-copy small {
   color: #8ca2c4;
   font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 aside .sidebar-logout {

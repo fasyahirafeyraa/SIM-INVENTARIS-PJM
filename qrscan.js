@@ -1,4 +1,4 @@
-(() => {
+g(() => {
   const dialog = document.createElement('dialog');
   dialog.innerHTML = `<h3>Pindai QR</h3>
     <video playsinline muted style="width:100%;max-width:360px;background:#000;border-radius:10px"></video>
