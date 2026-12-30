@@ -3,17 +3,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101d39">
-  <title>Masuk · Portal Pengelolaan Aset</title>
+  <meta name="theme-color" content="#0a1932">
+  <title>Masuk · Simventa Portal Aset</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="login.css">
 </head>
 <body class="login-page">
   <main class="login-shell">
     <section class="welcome-panel" aria-label="Informasi portal aset">
+      <div class="welcome-brand">
+        <span class="brand-badge"><img src="simventa-simple.png" alt="Simventa"></span>
+      </div>
+
       <div class="welcome-copy">
         <span class="eyebrow"><span class="status-dot"></span> PORTAL INTERNAL</span>
         <h1>Semua aset,<br><span>satu kendali.</span></h1>
-        <p>Kelola inventaris, pantau kondisi, dan jaga operasional tetap berjalan dari satu tempat.</p>
+        <p>Kelola inventaris, pantau kondisi perangkat, jadwalkan pemeliharaan, dan jaga operasional tetap berjalan dari satu platform terpadu.</p>
       </div>
 
       <div class="asset-preview" aria-hidden="true">
@@ -21,7 +28,7 @@
           <span class="preview-icon">
             <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="12" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 20h8m-4-3.5V20" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
           </span>
-          <span class="preview-label"><strong>Ringkasan aset</strong><small>Terpantau dalam satu sistem</small></span>
+          <span class="preview-label"><strong>Ringkasan aset</strong><small>Terpantau real-time dalam satu sistem</small></span>
           <span class="preview-arrow">↗</span>
         </div>
         <div class="preview-stats">
@@ -32,7 +39,7 @@
         <div class="preview-line"><span></span></div>
       </div>
 
-      <div class="panel-footer"><span class="footer-spark">✳</span> Pengelolaan aset lebih tertata dan transparan.</div>
+      <div class="panel-footer"><span class="footer-spark">✳</span> Pengelolaan aset lebih tertata, akurat, dan transparan.</div>
       <span class="decor decor-one"></span>
       <span class="decor decor-two"></span>
     </section>
@@ -41,13 +48,13 @@
       <div class="form-content">
         <span class="form-kicker">SELAMAT DATANG KEMBALI</span>
         <h2>Masuk ke akun Anda</h2>
-        <p class="form-intro">Gunakan akun yang telah terdaftar untuk melanjutkan.</p>
+        <p class="form-intro">Gunakan kredensial yang telah terdaftar untuk mengakses portal Simventa.</p>
         <p id="login-error" class="login-error" role="alert" hidden></p>
 
         <form class="login-form">
           <label for="email">Email atau nama pengguna</label>
           <div class="input-wrap">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.7"/><path d="m5 7 7 5.5L19 7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             <input id="email" name="email" type="text" placeholder="nama@instansi.go.id" autocomplete="username" required>
           </div>
 
@@ -55,13 +62,22 @@
             <label for="password">Kata sandi</label>
           </div>
           <div class="input-wrap">
-            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15" r="1" fill="currentColor"/></svg>
+            <svg class="field-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4.5" y="10" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.7"/><path d="M8 10V7a4 4 0 1 1 8 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="15" r="1" fill="currentColor"/></svg>
             <input id="password" name="password" type="password" placeholder="Masukkan kata sandi" autocomplete="current-password" required>
+            <button type="button" class="toggle-pw" id="toggle-pw" aria-label="Tampilkan kata sandi" title="Tampilkan kata sandi">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.7"/></svg>
+            </button>
           </div>
+
           <button class="submit-button" type="submit">Masuk ke sistem <span aria-hidden="true">→</span></button>
         </form>
+
+        <div class="secure-note">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 5 6v6c0 4.5 3 8 7 9 4-1 7-4.5 7-9V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>Koneksi aman & terenkripsi</span>
+        </div>
       </div>
-      <footer class="form-footer"><span>© 2026</span><span class="footer-separator"></span><span>Portal Pengelolaan Aset</span></footer>
+      <footer class="form-footer"><span>© 2026 Simventa</span><span class="footer-separator"></span><span>Portal Pengelolaan Aset</span></footer>
     </section>
   </main>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>

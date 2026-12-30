@@ -82,6 +82,22 @@ const btn = (label, act, id = '', cls = '') => `<button type="button" class="btn
 const opts = (list, value) => list.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(t)}</option>`; }).join('');
 const table = (head, rows) => `<div class="scroll"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('') || `<tr><td colspan="${head.length}" class="muted empty-cell">Belum ada data.</td></tr>`}</tbody></table></div>`;
 const bars = pairs => { const max = Math.max(1, ...pairs.map(p => p[1])); return pairs.map(([l, n]) => `<div class="barrow"><span>${esc(l)}</span><div class="track"><div class="fill" style="width:${n / max * 100}%"></div></div><b>${n}</b></div>`).join(''); };
+const donut = list => {
+  const total = list.reduce((sum, [, n]) => sum + n, 0);
+  const r = 56, c = 2 * Math.PI * r;
+  let offset = 0;
+  const rings = total ? list.map(([, n, color]) => {
+    const len = (n / total) * c;
+    const seg = n ? `<circle class="donut-ring" cx="72" cy="72" r="${r}" fill="none" stroke="${color}" stroke-width="18" stroke-dasharray="${len.toFixed(2)} ${(c - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" stroke-linecap="butt"/>` : '';
+    offset += len;
+    return seg;
+  }).join('') : '';
+  const legend = list.map(([label, n, color]) => {
+    const pct = total ? Math.round((n / total) * 100) : 0;
+    return `<div class="legend-item"><span class="legend-left"><span class="legend-dot" style="background:${color}"></span>${esc(label)}</span><span class="legend-val">${n}<small>${pct}%</small></span></div>`;
+  }).join('');
+  return `<div class="donut-wrap"><svg class="donut-svg" viewBox="0 0 144 144" role="img" aria-label="Distribusi kondisi aset"><circle cx="72" cy="72" r="${r}" fill="none" stroke="var(--line)" stroke-width="18"/>${rings}<text x="72" y="69" text-anchor="middle" class="donut-center-val">${total}</text><text x="72" y="85" text-anchor="middle" class="donut-center-sub">Total aset</text></svg><div class="donut-legend">${legend}</div></div>`;
+};
 
 const PAGES = {
   dashboard: ['Dashboard Utama', 'Menu utama'], assets: ['Data Aset', 'Manajemen aset'], archive: ['Data Karantina'],
@@ -93,55 +109,79 @@ const icon = (name, className = '') => `<svg class="${className}" aria-hidden="t
 const views = {
   dashboard() {
     const a = active(), n = s => a.filter(x => x.status === s).length;
-    const stat = (label, val, color, go, symbol, st = '') => `<button class="card stat" style="--c:var(--${color})" data-act="go" data-id="${go}" data-status="${st}">${icon(symbol, 'stat-icon')}<span class="stat-label">${label}</span><b>${val}</b></button>`;
+    const stat = (label, val, hint, color, go, symbol, st = '') => `<button class="card stat" style="--c:var(--${color})" data-act="go" data-id="${go}" data-status="${st}">${icon(symbol, 'stat-icon')}<span class="stat-label">${label}</span><b>${val}</b><span class="stat-hint">${hint}</span></button>`;
     const openReports = db.reports.filter(r => r.status !== 'Selesai').length;
-    return `<div class="dashboard-view"><section class="dashboard-hero"><div class="hero-copy"><span>Ringkasan aset</span><h2>Selamat datang kembali</h2><p>${a.length} aset aktif · ${openReports} laporan belum selesai</p></div><div class="hero-orb">${icon('box')}</div></section>
-    <div class="stats">${stat('Total aset aktif', a.length, 'blue', 'assets', 'box')}${stat('Kondisi baik', n('Baik'), 'green', 'assets', 'check', 'Baik')}${stat('Dalam perbaikan', n('Perbaikan'), 'amber', 'assets', 'wrench', 'Perbaikan')}${stat('Rusak', n('Rusak'), 'red', 'assets', 'alert', 'Rusak')}${stat('Laporan belum selesai', openReports, 'red', 'reports', 'report')}</div>
-    <div class="two"><section class="card"><h2>${icon('chart', 'heading-icon')}Aset per kategori</h2>${bars(db.categories.map(c => [c.name, a.filter(x => x.cat === c.prefix).length]))}</section>
-    <section class="card"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2>${table(['Aset', 'Tanggal'], due().map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code)} ${esc(x.name)}</td><td class="${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${tgl(x.next)}${x.next < iso() ? ' (lewat)' : ''}</td></tr>`))}</section></div></div>`;
+    const upcoming = due();
+    const condData = [['Kondisi Baik', n('Baik'), 'var(--green)'], ['Perbaikan', n('Perbaikan'), 'var(--amber)'], ['Rusak', n('Rusak'), 'var(--red)']];
+    return `<div class="dashboard-view">
+    <section class="dashboard-hero">
+      <div class="hero-copy">
+        <span class="hero-kicker"><span class="hero-dot"></span>Inventaris Aktif · Simventa</span>
+        <h2>Semua aset terpantau rapi</h2>
+        <p>Saat ini terdapat <b>${a.length}</b> aset aktif, <b>${upcoming.length}</b> jadwal pemeliharaan dekat, dan <b>${openReports}</b> laporan kendala yang masih terbuka.</p>
+        <div class="hero-actions">
+          <button type="button" class="hero-btn hero-btn-solid" data-act="assetForm">${icon('plus')}Tambah aset</button>
+          <button type="button" class="hero-btn hero-btn-ghost" data-act="go" data-id="scan">${icon('scan')}Pindai QR</button>
+        </div>
+      </div>
+      <div class="hero-orb">${icon('box')}</div>
+    </section>
+    <div class="stats">
+      ${stat('Total aset aktif', a.length, 'Terdaftar di sistem', 'blue', 'assets', 'box')}
+      ${stat('Kondisi baik', n('Baik'), 'Siap operasional', 'green', 'assets', 'check', 'Baik')}
+      ${stat('Dalam perbaikan', n('Perbaikan'), 'Sedang ditangani', 'amber', 'assets', 'wrench', 'Perbaikan')}
+      ${stat('Rusak', n('Rusak'), 'Perlu perhatian', 'red', 'assets', 'alert', 'Rusak')}
+      ${stat('Laporan terbuka', openReports, 'Menunggu selesai', 'red', 'reports', 'report')}
+    </div>
+    <div class="two analytics-grid">
+      <section class="card"><div class="card-head"><h2>${icon('chart', 'heading-icon')}Aset per kategori</h2><span class="card-chip">${db.categories.length} kategori</span></div>${bars(db.categories.map(c => [c.name, a.filter(x => x.cat === c.prefix).length]))}</section>
+      <section class="card"><div class="card-head"><h2>${icon('pie', 'heading-icon')}Distribusi kondisi</h2><span class="card-chip">${a.length ? Math.round(n('Baik') / a.length * 100) : 0}% layak</span></div>${donut(condData)}</section>
+    </div>
+    <section class="card"><div class="card-head"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2><span class="card-chip">${upcoming.length} terjadwal</span></div>${table(['Aset', 'Lokasi', 'Tanggal', 'Status'], upcoming.map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code, 'code-chip')} <b>${esc(x.name)}</b></td><td class="muted">${esc(x.unit)}, ${esc(x.loc)}</td><td>${tgl(x.next)}</td><td><span class="badge ${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${x.next < iso() ? 'Lewat' : 'Segera'}</span></td></tr>`))}</section></div>`;
   },
   assets() {
-    return `<section class="card"><div class="tools tools-right">${btn('+ Tambah aset', 'assetForm', '', 'primary')}${btn('Foto aset baru', 'captureAsset', '', 'success')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
-    <p id="photo-status" class="muted" role="status" aria-live="polite">Foto aset baru untuk mengenali barang; periksa dan lengkapi data sebelum menyimpan.</p>
-    <div class="tools"><input id="q" placeholder="Cari nama, kode, lokasi, pemegang" value="${esc(query)}"><select id="fUnit" aria-label="Unit">${opts([['', 'Semua unit'], ...UNITS], fUnit)}</select><select id="fStatus" aria-label="Status">${opts([['', 'Semua status'], ...STATUS], fStatus)}</select></div><div id="list">${assetTable()}</div></section>`;
+    return `<section class="card"><div class="tools tools-right">${btn(`${icon('plus')}Tambah aset`, 'assetForm', '', 'primary')}${btn('Foto aset baru', 'captureAsset', '', 'success')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>
+    <p id="photo-status" class="helper-banner" role="status" aria-live="polite">${icon('info')}<span>Gunakan <b>Foto aset baru</b> untuk mengenali barang secara otomatis; periksa dan lengkapi data sebelum menyimpan.</span></p>
+    <div class="tools"><div class="search-wrap">${icon('search')}<input id="q" placeholder="Cari nama, kode, lokasi, atau pemegang..." value="${esc(query)}"></div><select id="fUnit" aria-label="Unit">${opts([['', 'Semua unit'], ...UNITS], fUnit)}</select><select id="fStatus" aria-label="Status">${opts([['', 'Semua status'], ...STATUS], fStatus)}</select></div><div id="list">${assetTable()}</div></section>`;
   },
   archive() {
-    return `<section class="card">${table(['Kode', 'Nama', 'Kategori', 'Lokasi terakhir', 'Aksi'], db.assets.filter(a => a.archived).map(a => `<tr><td><b>${esc(a.code)}</b></td><td>${esc(a.name)}</td><td>${esc(catName(a.cat))}</td><td>${esc(a.loc)}</td><td>${btn('Pulihkan', 'restore', a.code, 'success')} ${btn('Hapus permanen', 'destroy', a.code, 'danger')}</td></tr>`))}</section>`;
+    return `<section class="card">${table(['Kode', 'Nama', 'Kategori', 'Lokasi terakhir', 'Aksi'], db.assets.filter(a => a.archived).map(a => `<tr><td><span class="btn small code-chip" style="pointer-events:none">${esc(a.code)}</span></td><td><b>${esc(a.name)}</b></td><td>${esc(catName(a.cat))}</td><td>${esc(a.loc)}</td><td style="white-space:nowrap">${btn('Pulihkan', 'restore', a.code, 'success')} ${btn('Hapus permanen', 'destroy', a.code, 'danger')}</td></tr>`))}</section>`;
   },
   reports() {
-    return `<section class="card"><div class="tools tools-right">${btn('+ Buat laporan', 'reportForm', '', 'primary')}</div>${table(['Tanggal', 'Kode aset', 'Pelapor', 'Kendala', 'Bukti', 'Status', 'Aksi'], db.reports.map(r => `<tr><td>${tgl(r.date)}</td><td>${esc(r.code)}</td><td>${esc(r.reporter)}</td><td>${esc(r.issue)}</td><td>${r.photo ? `<img class="thumb" src="${esc(r.photo)}" alt="Bukti">` : '-'}</td><td>${badge(r.status)}</td><td>${r.status === 'Baru' ? btn('Proses', 'advance', r.id, 'primary') : r.status === 'Diproses' ? btn('Selesaikan', 'advance', r.id, 'success') : ''} ${btn('Hapus', 'delReport', r.id)}</td></tr>`))}</section>`;
+    return `<section class="card"><div class="tools tools-right">${btn(`${icon('plus')}Buat laporan`, 'reportForm', '', 'primary')}</div>${table(['Tanggal', 'Kode aset', 'Pelapor', 'Kendala', 'Bukti', 'Status', 'Aksi'], db.reports.map(r => `<tr><td>${tgl(r.date)}</td><td>${btn(esc(r.code), 'detail', r.code, 'code-chip')}</td><td><b>${esc(r.reporter)}</b></td><td>${esc(r.issue)}</td><td>${r.photo ? `<img class="thumb" src="${esc(r.photo)}" alt="Bukti">` : '<span class="muted">-</span>'}</td><td>${badge(r.status)}</td><td style="white-space:nowrap">${r.status === 'Baru' ? btn('Proses', 'advance', r.id, 'primary') : r.status === 'Diproses' ? btn('Selesaikan', 'advance', r.id, 'success') : ''} ${btn('Hapus', 'delReport', r.id)}</td></tr>`))}</section>`;
   },
   maintenance() {
     const list = active().filter(a => a.next).sort((x, y) => x.next.localeCompare(y.next));
-    return `<section class="card"><p class="muted tools">Atur tanggal pemeliharaan melalui tombol Edit pada Data Aset.</p>${table(['Tanggal', 'Aset', 'Lokasi', 'Keterangan', 'Aksi'], list.map(a => `<tr><td>${tgl(a.next)}</td><td><b>${esc(a.code)}</b> ${esc(a.name)}</td><td>${esc(a.unit)}, ${esc(a.loc)}</td><td><span class="badge ${a.next < iso() ? 'Rusak' : a.next <= iso(7) ? 'Diproses' : 'Selesai'}">${a.next < iso() ? 'Terlewat' : a.next <= iso(7) ? 'Segera' : 'Terjadwal'}</span></td><td>${btn('Tandai selesai', 'maintain', a.code, 'success')}</td></tr>`))}</section>`;
+    return `<section class="card"><p class="helper-banner">${icon('info')}<span>Atur tanggal pemeliharaan berikutnya melalui tombol <b>Edit</b> pada halaman Data Aset.</span></p>${table(['Tanggal', 'Aset', 'Lokasi', 'Keterangan', 'Aksi'], list.map(a => `<tr><td>${tgl(a.next)}</td><td>${btn(esc(a.code), 'detail', a.code, 'code-chip')} <b>${esc(a.name)}</b></td><td class="muted">${esc(a.unit)}, ${esc(a.loc)}</td><td><span class="badge ${a.next < iso() ? 'Rusak' : a.next <= iso(7) ? 'Diproses' : 'Selesai'}">${a.next < iso() ? 'Terlewat' : a.next <= iso(7) ? 'Segera' : 'Terjadwal'}</span></td><td>${btn('Tandai selesai', 'maintain', a.code, 'success')}</td></tr>`))}</section>`;
   },
   opname() {
     const a = active(), n = a.filter(x => db.checks[x.code]).length, pct = a.length ? Math.round(n / a.length * 100) : 0;
-    return `<section class="card"><h2>Sudah diperiksa: ${n} dari ${a.length} aset (${pct}%)</h2><div class="track"><div class="fill" style="width:${pct}%"></div></div></section>
-    <section class="card"><div class="tools">${btn('Mulai periode baru', 'resetCheck')}</div>${table(['Aset', 'Lokasi tercatat', 'Hasil', 'Aksi'], a.map(x => { const c = db.checks[x.code]; return `<tr><td><b>${esc(x.code)}</b> ${esc(x.name)}</td><td>${esc(x.unit)}, ${esc(x.loc)}</td><td>${c ? `<span class="badge ${c.found ? 'Selesai' : 'Rusak'}">${c.found ? 'Sesuai' : 'Tidak ditemukan'}</span> ${tgl(c.date)}` : '<span class="muted">Belum diperiksa</span>'}</td><td>${btn('Sesuai', 'checkOk', x.code, 'success')} ${btn('Tidak ditemukan', 'checkNo', x.code, 'danger')}</td></tr>`; }))}</section>`;
+    return `<section class="card"><div class="opname-hero"><div><h2>Progres Stock Opname</h2><p class="muted">Sudah diperiksa <b>${n}</b> dari <b>${a.length}</b> aset aktif</p></div><span class="opname-pct">${pct}%</span></div><div class="track opname-track"><div class="fill" style="width:${pct}%"></div></div></section>
+    <section class="card"><div class="tools">${btn('Mulai periode baru', 'resetCheck')}</div>${table(['Aset', 'Lokasi tercatat', 'Hasil', 'Aksi'], a.map(x => { const c = db.checks[x.code]; return `<tr><td><span class="btn small code-chip" style="pointer-events:none">${esc(x.code)}</span> <b>${esc(x.name)}</b></td><td>${esc(x.unit)}, ${esc(x.loc)}</td><td>${c ? `<span class="badge ${c.found ? 'Selesai' : 'Rusak'}">${c.found ? 'Sesuai' : 'Tidak ditemukan'}</span> <span class="muted">${tgl(c.date)}</span>` : '<span class="muted">Belum diperiksa</span>'}</td><td>${btn('Sesuai', 'checkOk', x.code, 'success')} ${btn('Tidak ditemukan', 'checkNo', x.code, 'danger')}</td></tr>`; }))}</section>`;
   },
   scan() {
     const a = scanned && active().find(x => x.code === scanned);
-    return `<div class="two"><section class="card"><h2>1. Pindai QR aset terdaftar</h2><div class="viewfinder"><video id="cam" playsinline muted></video><i></i></div>
-    <div class="tools">${btn('Buka kamera', 'camera', '', 'primary')}${btn('Tutup kamera', 'stopCam')}</div>
-    <section class="card"><h2>Tambah aset dengan foto</h2><p class="muted">Setelah foto diambil, sistem mencoba mengenali barang untuk mengisi nama dan kategori. Periksa dan ubah hasilnya, lalu lengkapi data lainnya secara manual.</p><div class="tools"><button type="button" class="btn primary" data-act="captureAsset">Buka kamera untuk foto</button></div><p id="photo-status" class="muted" role="status" aria-live="polite">Nama dan kategori tetap bisa diubah sebelum disimpan.</p></section>
-    <form id="manual" class="tools"><input name="code" list="codes" placeholder="Atau ketik kode aset" required><datalist id="codes">${active().map(x => `<option value="${esc(x.code)}">`).join('')}</datalist><button class="btn">Cari</button></form></section>
-    <section class="card"><h2>2. Hasil pindai</h2>${a ? `<h2>${esc(a.code)} · ${esc(a.name)}</h2><p>${badge(a.status)}</p><p class="muted">${esc(a.unit)}, ${esc(a.loc)}<br>Pemegang: ${esc(a.pic || '-')}</p><div class="stack">${btn('Lihat detail', 'detail', a.code, 'primary')}${btn('Laporkan kendala', 'reportForm', a.code, 'danger')}${btn('Tandai sesuai (stock opname)', 'checkOk', a.code, 'success')}</div>` : '<p class="muted">Belum ada aset yang dipindai.</p>'}</section></div>`;
+    return `<div class="two"><section class="card"><h2>${icon('scan', 'heading-icon')}1. Pindai QR aset terdaftar</h2><div class="viewfinder"><video id="cam" playsinline muted></video><i></i></div>
+    <div class="tools" style="justify-content:center">${btn('Buka kamera', 'camera', '', 'primary')}${btn('Tutup kamera', 'stopCam')}</div>
+    <div class="scan-subbox"><h2>Tambah aset dengan foto</h2><p class="muted">Setelah foto diambil, sistem mencoba mengenali barang untuk mengisi nama dan kategori. Periksa dan ubah hasilnya, lalu lengkapi data lainnya secara manual.</p><div class="tools" style="margin-bottom:8px"><button type="button" class="btn primary small" data-act="captureAsset">Buka kamera untuk foto</button></div><p id="photo-status" class="muted" style="margin-bottom:0" role="status" aria-live="polite">Nama dan kategori tetap bisa diubah sebelum disimpan.</p></div>
+    <form id="manual" class="tools" style="margin-bottom:0"><input name="code" list="codes" placeholder="Atau ketik kode aset..." style="flex:1" required><datalist id="codes">${active().map(x => `<option value="${esc(x.code)}">`).join('')}</datalist><button class="btn primary">Cari</button></form></section>
+    <section class="card"><h2>${icon('box', 'heading-icon')}2. Hasil pindai</h2>${a ? `<div class="scan-result-card"><div class="card-head" style="margin-bottom:10px"><span class="btn small code-chip" style="pointer-events:none">${esc(a.code)}</span>${badge(a.status)}</div><h2 style="font-size:18px;margin-bottom:6px">${esc(a.name)}</h2><p class="muted">${esc(a.unit)}, ${esc(a.loc)}<br>Pemegang: ${esc(a.pic || '-')}</p><div class="stack">${btn('Lihat detail', 'detail', a.code, 'primary')}${btn('Laporkan kendala', 'reportForm', a.code, 'danger')}${btn('Tandai sesuai (stock opname)', 'checkOk', a.code, 'success')}</div></div>` : `<div class="scan-result-empty">${icon('scan')}<strong>Belum ada aset dipindai</strong><span style="font-size:12.5px">Arahkan kamera ke stiker QR atau ketik kode aset secara manual.</span></div>`}</section></div>`;
   },
   notif() {
     const n = db.notif, items = [
       ['maintenance', 'Jadwal pemeliharaan', due().map(a => `${a.code} ${a.name} (${tgl(a.next)})`)],
       ['reports', 'Laporan kendala baru', db.reports.filter(r => r.status === 'Baru').map(r => `${r.code}: ${r.issue}`)]];
-    return `<div class="two"><section class="card"><h2>Pengaturan</h2><form id="notifForm" class="stack"><label>Email penerima<input type="email" name="email" value="${esc(n.email)}" required></label>${items.map(([k, t]) => `<label class="switch"><input type="checkbox" name="${k}" ${n[k] ? 'checked' : ''}> ${t}</label>`).join('')}<button class="btn primary">Simpan pengaturan</button><button type="button" class="btn success" data-act="kirimPengingat">Kirim pengingat sekarang</button></form></section>
-    <section class="card"><h2>Pratinjau email</h2><div class="mail"><p class="muted">Kepada: ${esc(n.email)}<br>Subjek: Pengingat Simventa</p>${items.filter(([k]) => n[k]).map(([, t, list]) => `<h4>${t} (${list.length})</h4><ul>${list.map(x => `<li>${esc(x)}</li>`).join('') || '<li class="muted">Tidak ada</li>'}</ul>`).join('')}</div></section></div>`;
+    return `<div class="two"><section class="card"><h2>${icon('bell', 'heading-icon')}Pengaturan</h2><form id="notifForm" class="stack"><label>Email penerima<input type="email" name="email" value="${esc(n.email)}" required></label>${items.map(([k, t]) => `<label class="switch"><input type="checkbox" name="${k}" ${n[k] ? 'checked' : ''}> ${t}</label>`).join('')}<button class="btn primary">Simpan pengaturan</button><button type="button" class="btn success" data-act="kirimPengingat">Kirim pengingat sekarang</button></form></section>
+    <section class="card"><h2>${icon('mail', 'heading-icon')}Pratinjau email</h2><div class="mail"><div class="mail-head"><span class="muted">Kepada:</span> <b>${esc(n.email)}</b><br><span class="muted">Subjek:</span> <b>Pengingat Simventa</b></div><div class="mail-body">${items.filter(([k]) => n[k]).map(([, t, list]) => `<h4>${t} (${list.length})</h4><ul>${list.map(x => `<li>${esc(x)}</li>`).join('') || '<li class="muted">Tidak ada</li>'}</ul>`).join('')}</div></div></section></div>`;
   },
   categories() {
-    return `<section class="card"><div class="tools tools-right">${btn('+ Tambah kategori', 'catForm', '', 'primary')}</div>${table(['Kategori', 'Prefix', 'Input spesifikasi', 'Aksi'], db.categories.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.prefix)}</td><td class="muted">${esc(c.specs.join(', '))}</td><td>${btn('Edit', 'catForm', c.prefix)} ${btn('Hapus', 'delCat', c.prefix, 'danger')}</td></tr>`))}</section>`;
+    return `<section class="card"><div class="tools tools-right">${btn(`${icon('plus')}Tambah kategori`, 'catForm', '', 'primary')}</div>${table(['Kategori', 'Prefix', 'Input spesifikasi', 'Aksi'], db.categories.map(c => `<tr><td><b>${esc(c.name)}</b></td><td><span class="btn small code-chip" style="pointer-events:none">${esc(c.prefix)}</span></td><td class="muted">${esc(c.specs.join(', '))}</td><td>${btn('Edit', 'catForm', c.prefix)} ${btn('Hapus', 'delCat', c.prefix, 'danger')}</td></tr>`))}</section>`;
   },
   stats() {
-    const a = active(), ok = a.length ? Math.round(a.filter(x => x.status === 'Baik').length / a.length * 100) : 0;
-    return `<div class="stats"><div class="card stat" style="--c:var(--blue)"><span>Kategori terdaftar</span><b>${db.categories.length}</b></div><div class="card stat" style="--c:var(--green)"><span>Aset layak pakai</span><b>${ok}%</b></div><div class="card stat" style="--c:var(--red)"><span>Dalam pengawasan</span><b>${a.filter(x => x.status !== 'Baik').length}</b></div></div>
-    <div class="two"><section class="card"><h2>Aset per unit</h2>${bars(UNITS.map(u => [u, a.filter(x => x.unit === u).length]))}</section><section class="card"><h2>Aset per kondisi</h2>${bars(STATUS.map(s => [s, a.filter(x => x.status === s).length]))}</section></div>
+    const a = active(), n = s => a.filter(x => x.status === s).length, ok = a.length ? Math.round(n('Baik') / a.length * 100) : 0;
+    const condData = [['Kondisi Baik', n('Baik'), 'var(--green)'], ['Perbaikan', n('Perbaikan'), 'var(--amber)'], ['Rusak', n('Rusak'), 'var(--red)']];
+    return `<div class="stats"><div class="card stat" style="--c:var(--blue)">${icon('tags', 'stat-icon')}<span>Kategori terdaftar</span><b>${db.categories.length}</b><span class="stat-hint">Kelompok aset aktif</span></div><div class="card stat" style="--c:var(--green)">${icon('check', 'stat-icon')}<span>Aset layak pakai</span><b>${ok}%</b><span class="stat-hint">${n('Baik')} dari ${a.length} unit</span></div><div class="card stat" style="--c:var(--red)">${icon('alert', 'stat-icon')}<span>Dalam pengawasan</span><b>${a.filter(x => x.status !== 'Baik').length}</b><span class="stat-hint">Perbaikan & rusak</span></div></div>
+    <div class="two analytics-grid"><section class="card"><h2>${icon('chart', 'heading-icon')}Aset per unit</h2>${bars(UNITS.map(u => [u, a.filter(x => x.unit === u).length]))}</section><section class="card"><h2>${icon('pie', 'heading-icon')}Aset per kondisi</h2>${donut(condData)}</section></div>
     <div class="tools">${btn('Cetak laporan', 'printPage', '', 'primary')}${btn('Ekspor CSV', 'csv')}</div>`;
   }
 };
@@ -149,7 +189,7 @@ const views = {
 function assetTable() {
   const k = query.toLowerCase();
   const list = active().filter(a => (!fUnit || a.unit === fUnit) && (!fStatus || a.status === fStatus) && [a.code, a.name, a.loc, a.pic].join(' ').toLowerCase().includes(k));
-  return table(['Pilih', 'Foto', 'Kode', 'Nama', 'Unit / lokasi', 'Pemegang', 'Pemeliharaan', 'Status', 'Aksi'], list.map(a => `<tr><td><input type="checkbox" data-code="${esc(a.code)}" aria-label="Pilih ${esc(a.code)}" ${selected.has(a.code) ? 'checked' : ''}></td><td>${a.photo ? `<img class="thumb" src="${esc(a.photo)}" alt="">` : '-'}</td><td><b>${esc(a.code)}</b></td><td>${esc(a.name)}<br><span class="muted">${esc(catName(a.cat))}</span></td><td>${esc(a.unit)}<br><span class="muted">${esc(a.loc)}</span></td><td>${esc(a.pic)}</td><td>${tgl(a.next)}</td><td>${badge(a.status)}</td><td style="white-space:nowrap">${btn('Detail', 'detail', a.code)} ${btn('Edit', 'assetForm', a.code)} ${btn('Arsipkan', 'archive', a.code)}</td></tr>`));
+  return table(['Pilih', 'Foto', 'Kode', 'Nama', 'Unit / lokasi', 'Pemegang', 'Pemeliharaan', 'Status', 'Aksi'], list.map(a => `<tr><td><input type="checkbox" data-code="${esc(a.code)}" aria-label="Pilih ${esc(a.code)}" ${selected.has(a.code) ? 'checked' : ''}></td><td>${a.photo ? `<img class="thumb" src="${esc(a.photo)}" alt="">` : '<span class="muted">-</span>'}</td><td>${btn(esc(a.code), 'detail', a.code, 'code-chip')}</td><td><b>${esc(a.name)}</b><br><span class="muted">${esc(catName(a.cat))}</span></td><td>${esc(a.unit)}<br><span class="muted">${esc(a.loc)}</span></td><td>${esc(a.pic || '-')}</td><td>${tgl(a.next)}</td><td>${badge(a.status)}</td><td style="white-space:nowrap">${btn('Detail', 'detail', a.code)} ${btn('Edit', 'assetForm', a.code)} ${btn('Arsipkan', 'archive', a.code)}</td></tr>`));
 }
 
 function render() {
@@ -490,7 +530,7 @@ async function kirimPengingat() {
 }
 
 const actions = {
-  go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); render(); },
+  go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); $('#side-backdrop')?.classList.remove('show'); render(); },
   profile() { modal('Profil Pengguna', '<div class="profile-details"><div><span class="muted">Nama</span><strong>Administrator</strong></div><div><span class="muted">Peran</span><strong>Pengelola sistem aset</strong></div></div>'); },
   captureAsset,
   takeAssetPhoto,
@@ -529,20 +569,38 @@ document.addEventListener('submit', e => {
 });
 $('#burger').onclick = () => {
   const side = $('#side');
-  if (window.matchMedia('(max-width:800px)').matches) {
-    side.classList.toggle('open');
+  if (window.matchMedia('(max-width:820px)').matches) {
+    const open = side.classList.toggle('open');
+    $('#side-backdrop')?.classList.toggle('show', open);
   } else {
     const collapsed = side.classList.toggle('collapsed');
     try { localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0'); }
     catch (e) { toast('Status sidebar tidak dapat disimpan di peramban ini.'); }
   }
 };
+$('#side-backdrop')?.addEventListener('click', () => {
+  $('#side').classList.remove('open');
+  $('#side-backdrop').classList.remove('show');
+});
+const headerDate = $('#header-date');
+if (headerDate) {
+  const formatted = new Intl.DateTimeFormat('id-ID', {weekday:'short', day:'numeric', month:'short', year:'numeric'}).format(new Date());
+  headerDate.innerHTML = `${icon('calendar')}<span>${esc(formatted)}</span>`;
+}
+const applyTheme = isDark => {
+  dark = isDark;
+  document.body.classList.toggle('dark', dark);
+  const tBtn = $('#theme');
+  if (tBtn) tBtn.innerHTML = `${icon(dark ? 'sun' : 'moon')}<span>${dark ? 'Mode Terang' : 'Mode Gelap'}</span>`;
+  try { localStorage.setItem('simventa-theme', dark ? 'dark' : 'light'); } catch (e) {}
+};
 try {
   if (localStorage.getItem('sidebar-collapsed') === '1') $('#side').classList.add('collapsed');
+  if (localStorage.getItem('simventa-theme') === 'dark') applyTheme(true);
 } catch (e) {
-  toast('Status sidebar sebelumnya tidak dapat dibaca dari peramban ini.');
+  toast('Status tampilan sebelumnya tidak dapat dibaca dari peramban ini.');
 }
-$('#theme').onclick = () => { dark = !dark; document.body.classList.toggle('dark', dark); };
+$('#theme').onclick = () => applyTheme(!dark);
 $('#logout').onclick = () => { auth.signOut().then(() => { localStorage.removeItem(KEY); window.location.replace('login.html'); }); };
 render();
 if (firstUse) window.cloudDb.sync(db, syncFailed);
