@@ -154,14 +154,15 @@ aside > * {
 .logo {
   position: relative;
   width: 100%;
-  height: 54px;
+  height: 62px;
   display: grid;
   place-items: center;
-  padding: 6px 12px;
+  padding: 0 14px;
   background: #ffffff;
-  border-radius: 13px;
+  border-radius: 14px;
   overflow: hidden;
-  box-shadow: 0 8px 22px rgba(3, 10, 24, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 8px 24px rgba(3, 10, 24, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   transition: width 0.26s ease, height 0.26s ease, padding 0.26s ease, border-radius 0.26s ease;
 }
 
@@ -169,18 +170,31 @@ aside > * {
   content: "";
   position: absolute;
   inset: -45% -25%;
-  background: linear-gradient(115deg, transparent 40%, rgba(59, 130, 246, 0.12) 50%, transparent 60%);
-  transform: translateX(-80%);
-  animation: brand-shine 7s ease-in-out infinite;
+  background: linear-gradient(115deg, transparent 42%, rgba(37, 99, 235, 0.08) 50%, transparent 58%);
+  transform: translateX(-85%);
+  animation: brand-shine 8s ease-in-out infinite;
   pointer-events: none;
 }
 
-.logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: center;
+.logo-crop {
+  position: relative;
   display: block;
+  width: min(176px, 100%);
+  aspect-ratio: 1360 / 396;
+  overflow: hidden;
+  flex: none;
+}
+
+.logo img {
+  position: absolute;
+  max-width: none;
+  width: 111.76%;
+  height: 121.21%;
+  left: -2.94%;
+  top: -10.1%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
 }
 
 @keyframes brand-shine {
@@ -437,13 +451,20 @@ aside.collapsed .logo {
   width: 48px;
   height: 48px;
   padding: 0;
-  border-radius: 12px;
+  border-radius: 13px;
+}
+
+aside.collapsed .logo-crop {
+  width: 38px;
+  height: 38px;
+  aspect-ratio: 1 / 1;
 }
 
 aside.collapsed .logo img {
-  object-fit: cover;
-  object-position: 0% center;
-  border-radius: 12px;
+  width: 383.84%;
+  height: 121.21%;
+  left: -10.1%;
+  top: -10.1%;
 }
 
 aside.collapsed nav small {
@@ -1801,13 +1822,22 @@ dialog form > h2 {
 
   aside.collapsed .logo {
     width: 100%;
-    height: 54px;
-    padding: 6px 12px;
+    height: 62px;
+    padding: 0 14px;
+    border-radius: 14px;
+  }
+
+  aside.collapsed .logo-crop {
+    width: min(176px, 100%);
+    height: auto;
+    aspect-ratio: 1360 / 396;
   }
 
   aside.collapsed .logo img {
-    object-fit: contain;
-    object-position: center;
+    width: 111.76%;
+    height: 121.21%;
+    left: -2.94%;
+    top: -10.1%;
   }
 
   aside.collapsed nav small {
