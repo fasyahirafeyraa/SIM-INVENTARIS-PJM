@@ -136,7 +136,8 @@ const views = {
   dashboard() {
     const a = active(), n = s => a.filter(x => x.status === s).length;
     const stat = (label, val, hint, color, go, symbol, st = '') => `<button class="card stat" style="--c:var(--${color})" data-act="go" data-id="${go}" data-status="${st}">${icon(symbol, 'stat-icon')}<span class="stat-label">${label}</span><b>${val}</b><span class="stat-hint">${hint}</span></button>`;
-    const openReports = db.reports.filter(r => r.status !== 'Selesai').length;
+    const openList = db.reports.filter(r => r.status !== 'Selesai');
+    const openReports = openList.length;
     const upcoming = due();
     const condData = [['Kondisi Baik', n('Baik'), 'var(--green)'], ['Perbaikan', n('Perbaikan'), 'var(--amber)'], ['Rusak', n('Rusak'), 'var(--red)']];
     return `<div class="dashboard-view">
@@ -152,18 +153,20 @@ const views = {
       </div>
       <div class="hero-orb">${icon('box')}</div>
     </section>
-    <div class="stats">
+    <div class="stats stats-4">
       ${stat('Total aset aktif', a.length, 'Terdaftar di sistem', 'blue', 'assets', 'box')}
       ${stat('Kondisi baik', n('Baik'), 'Siap operasional', 'green', 'assets', 'check', 'Baik')}
       ${stat('Dalam perbaikan', n('Perbaikan'), 'Sedang ditangani', 'amber', 'assets', 'wrench', 'Perbaikan')}
       ${stat('Rusak', n('Rusak'), 'Perlu perhatian', 'red', 'assets', 'alert', 'Rusak')}
-      ${stat('Laporan terbuka', openReports, 'Menunggu selesai', 'red', 'reports', 'report')}
     </div>
     <div class="two analytics-grid">
       <section class="card"><div class="card-head"><h2>${icon('chart', 'heading-icon')}Aset per kategori</h2><span class="card-chip">${db.categories.length} kategori</span></div>${bars(db.categories.map(c => [c.name, a.filter(x => x.cat === c.prefix).length]))}</section>
       <section class="card"><div class="card-head"><h2>${icon('pie', 'heading-icon')}Distribusi kondisi</h2><span class="card-chip">${a.length ? Math.round(n('Baik') / a.length * 100) : 0}% layak</span></div>${donut(condData)}</section>
     </div>
-    <section class="card"><div class="card-head"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2><span class="card-chip">${upcoming.length} terjadwal</span></div>${table(['Aset', 'Lokasi', 'Tanggal', 'Status'], upcoming.map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code, 'code-chip')} <b>${esc(x.name)}</b></td><td class="muted">${esc(x.unit)}, ${esc(x.loc)}</td><td>${tgl(x.next)}</td><td><span class="badge ${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${x.next < iso() ? 'Lewat' : 'Segera'}</span></td></tr>`))}</section></div>`;
+    <div class="two analytics-grid">
+      <section class="card"><div class="card-head"><h2>${icon('calendar', 'heading-icon')}Jadwal pemeliharaan (7 hari)</h2><span class="card-chip">${upcoming.length} terjadwal</span></div>${table(['Aset', 'Lokasi', 'Tanggal', 'Status'], upcoming.map(x => `<tr><td>${btn(esc(x.code), 'detail', x.code, 'code-chip')} <b>${esc(x.name)}</b></td><td class="muted">${esc(x.unit)}, ${esc(x.loc)}</td><td>${tgl(x.next)}</td><td><span class="badge ${x.next < iso() ? 'Rusak' : 'Perbaikan'}">${x.next < iso() ? 'Lewat' : 'Segera'}</span></td></tr>`))}</section>
+      <section class="card"><div class="card-head"><h2>${icon('report', 'heading-icon')}Laporan kendala terbuka</h2><span class="card-chip${openReports ? ' chip-danger' : ''}">${openReports} terbuka</span></div>${table(['Aset', 'Kendala', 'Status'], openList.slice(0, 4).map(r => `<tr><td>${btn(esc(r.code), 'detail', r.code, 'code-chip')}</td><td>${esc(r.issue)}</td><td>${badge(r.status)}</td></tr>`))}<div class="tools tools-right" style="margin:12px 0 0">${btn('Kelola laporan →', 'go', 'reports', openReports ? 'primary' : '')}</div></section>
+    </div></div>`;
   },
   assets() {
     return `<section class="card"><div class="tools tools-right">${btn(`${icon('plus')}Tambah aset`, 'assetForm', '', 'primary')}${btn('Foto aset baru', 'captureAsset', '', 'success')}${btn('Cetak stiker QR', 'print', '', 'success')}${btn('Ekspor CSV', 'csv')}</div>

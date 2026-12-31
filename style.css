@@ -727,6 +727,12 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.card-chip.chip-danger {
+  background: var(--red-soft);
+  color: var(--red);
+  border: 1px solid var(--red-line);
+}
+
 /* ===== Dashboard Hero ===== */
 .dashboard-view {
   display: grid;
@@ -904,6 +910,16 @@ h2 {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
   gap: 15px;
+}
+
+.stats.stats-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1024px) {
+  .stats.stats-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .stat {
