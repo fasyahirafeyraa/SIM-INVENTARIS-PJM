@@ -74,7 +74,8 @@ db.checks ||= {};
 db.notif = local?.notif || db.notif;
 db.notif ||= {email:'admin@example.com', maintenance:true, reports:true};
 let scanned = '', stream = null, assetCameraStream = null, assetCameraRequest = 0, assetRecognitionRequest = 0, photoModelPromise = null;
-let page = 'dashboard', query = '', fUnit = '', fStatus = '', selected = new Set(), dark = false;
+const PAGE_SIZE = 10;
+let page = 'dashboard', query = '', fUnit = '', fStatus = '', assetPage = 1, selected = new Set(), dark = false;
 const PHOTO_ASSETS = {
   'dining table': {name:'Meja', category:'FRK'},
   chair: {name:'Kursi', category:'FRK'},
@@ -211,10 +212,36 @@ const views = {
   }
 };
 
+function paginationPages(current, total) {
+  if (total <= 7) return Array.from({length: total}, (_, i) => i + 1);
+  if (current <= 4) return [1, 2, 3, 4, 5, '...', total];
+  if (current >= total - 3) return [1, '...', total - 4, total - 3, total - 2, total - 1, total];
+  return [1, '...', current - 1, current, current + 1, '...', total];
+}
+
 function assetTable() {
   const k = query.toLowerCase();
   const list = active().filter(a => (!fUnit || a.unit === fUnit) && (!fStatus || a.status === fStatus) && [a.code, a.name, a.loc, a.pic].join(' ').toLowerCase().includes(k));
-  return table(['Pilih', 'Foto', 'Kode', 'Nama', 'Unit / lokasi', 'Pemegang', 'Pemeliharaan', 'Status', 'Aksi'], list.map(a => `<tr><td><input type="checkbox" data-code="${esc(a.code)}" aria-label="Pilih ${esc(a.code)}" ${selected.has(a.code) ? 'checked' : ''}></td><td>${a.photo ? `<img class="thumb" src="${esc(a.photo)}" alt="">` : '<span class="muted">-</span>'}</td><td>${btn(esc(a.code), 'detail', a.code, 'code-chip')}</td><td><b>${esc(a.name)}</b><br><span class="muted">${esc(catName(a.cat))}</span></td><td>${esc(a.unit)}<br><span class="muted">${esc(a.loc)}</span></td><td>${esc(a.pic || '-')}</td><td>${tgl(a.next)}</td><td>${badge(a.status)}</td><td style="white-space:nowrap">${btn('Detail', 'detail', a.code)} ${btn('Edit', 'assetForm', a.code)} ${btn('Arsipkan', 'archive', a.code)}</td></tr>`));
+  const total = list.length;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  assetPage = Math.min(Math.max(1, assetPage), totalPages);
+  const start = (assetPage - 1) * PAGE_SIZE;
+  const slice = list.slice(start, start + PAGE_SIZE);
+  const rows = slice.map(a => `<tr><td><input type="checkbox" data-code="${esc(a.code)}" aria-label="Pilih ${esc(a.code)}" ${selected.has(a.code) ? 'checked' : ''}></td><td>${a.photo ? `<img class="thumb" src="${esc(a.photo)}" alt="">` : '<span class="muted">-</span>'}</td><td>${btn(esc(a.code), 'detail', a.code, 'code-chip')}</td><td><b>${esc(a.name)}</b><br><span class="muted">${esc(catName(a.cat))}</span></td><td>${esc(a.unit)}<br><span class="muted">${esc(a.loc)}</span></td><td>${esc(a.pic || '-')}</td><td>${tgl(a.next)}</td><td>${badge(a.status)}</td><td style="white-space:nowrap">${btn('Detail', 'detail', a.code)} ${btn('Edit', 'assetForm', a.code)} ${btn('Arsipkan', 'archive', a.code)}</td></tr>`);
+  const end = Math.min(start + PAGE_SIZE, total);
+  const pages = paginationPages(assetPage, totalPages).map(p => p === '...'
+    ? `<span class="page-dots" aria-hidden="true">…</span>`
+    : `<button type="button" class="btn small page-num${p === assetPage ? ' active' : ''}" data-act="assetPage" data-id="${p}" aria-label="Halaman ${p}"${p === assetPage ? ' aria-current="page"' : ''}>${p}</button>`
+  ).join('');
+  const pager = total ? `<div class="pagination" aria-label="Navigasi halaman data aset">
+    <div class="pagination-info">Menampilkan <b>${start + 1}–${end}</b> dari <b>${total}</b> aset<span id="selected-count" class="pagination-selected">${selected.size ? ` · ${selected.size} dipilih` : ''}</span></div>
+    <div class="pagination-controls">
+      <button type="button" class="btn small page-nav" data-act="assetPage" data-id="${assetPage - 1}"${assetPage <= 1 ? ' disabled' : ''}>‹ Sebelumnya</button>
+      <div class="page-nums">${pages}</div>
+      <button type="button" class="btn small page-nav" data-act="assetPage" data-id="${assetPage + 1}"${assetPage >= totalPages ? ' disabled' : ''}>Berikutnya ›</button>
+    </div>
+  </div>` : '';
+  return table(['Pilih', 'Foto', 'Kode', 'Nama', 'Unit / lokasi', 'Pemegang', 'Pemeliharaan', 'Status', 'Aksi'], rows) + pager;
 }
 
 function animateCounters() {
@@ -582,7 +609,15 @@ async function kirimPengingat() {
 }
 
 const actions = {
-  go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; $('#side').classList.remove('open'); $('#side-backdrop')?.classList.remove('show'); render(); },
+  go(id, el) { stopCam(); page = id; query = ''; fUnit = ''; fStatus = el.dataset.status || ''; assetPage = 1; $('#side').classList.remove('open'); $('#side-backdrop')?.classList.remove('show'); render(); },
+  assetPage(n) {
+    assetPage = Number(n) || 1;
+    const listEl = $('#list');
+    if (listEl) {
+      listEl.innerHTML = assetTable();
+      listEl.closest('.card')?.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  },
   profile() { modal('Profil Pengguna', `<div class="profile-details"><div><span class="muted">Nama</span><strong>${esc(userName)}</strong></div><div><span class="muted">Email</span><strong>${esc(userEmail || '-')}</strong></div><div><span class="muted">Peran</span><strong>${esc(userRole)}</strong></div></div>`); },
   captureAsset,
   takeAssetPhoto,
@@ -608,11 +643,15 @@ const actions = {
 
 document.addEventListener('click', e => { const el = e.target.closest('[data-act]'); if (el) actions[el.dataset.act](el.dataset.id, el); });
 $('#modal').addEventListener('close', () => { stopAssetCamera(); assetRecognitionRequest++; });
-document.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; $('#list').innerHTML = assetTable(); } });
+document.addEventListener('input', e => { if (e.target.id === 'q') { query = e.target.value; assetPage = 1; $('#list').innerHTML = assetTable(); } });
 document.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'fUnit' || t.id === 'fStatus') { t.id === 'fUnit' ? fUnit = t.value : fStatus = t.value; $('#list').innerHTML = assetTable(); }
-  if (t.dataset.code) t.checked ? selected.add(t.dataset.code) : selected.delete(t.dataset.code);
+  if (t.id === 'fUnit' || t.id === 'fStatus') { t.id === 'fUnit' ? fUnit = t.value : fStatus = t.value; assetPage = 1; $('#list').innerHTML = assetTable(); }
+  if (t.dataset.code) {
+    t.checked ? selected.add(t.dataset.code) : selected.delete(t.dataset.code);
+    const sc = $('#selected-count');
+    if (sc) sc.textContent = selected.size ? ` · ${selected.size} dipilih` : '';
+  }
 });
 document.addEventListener('submit', e => {
   const f = e.target.elements;

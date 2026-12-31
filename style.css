@@ -1408,6 +1408,100 @@ td b {
   font-style: italic;
 }
 
+/* ===== Pagination ===== */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.pagination-info {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pagination-info b {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.pagination-selected {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.page-nums {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.btn.page-num {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn.page-num.active {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  pointer-events: none;
+}
+
+.btn.page-nav {
+  height: 34px;
+  padding: 0 13px;
+}
+
+.btn.page-nav:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn.page-nav:disabled:hover {
+  border-color: var(--line-strong);
+  background: var(--card);
+  color: var(--text);
+}
+
+.page-dots {
+  padding: 0 5px;
+  color: var(--muted);
+  font-weight: 700;
+  user-select: none;
+}
+
+@media (max-width: 640px) {
+  .pagination {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .pagination-info {
+    text-align: center;
+  }
+  .pagination-controls {
+    justify-content: center;
+  }
+}
+
 .thumb {
   width: 44px;
   height: 44px;
